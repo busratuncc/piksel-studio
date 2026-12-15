@@ -15,7 +15,20 @@ export type CreativeDirection = {
   message: string
   visual: string
   starterTasks: string[]
+  brandFit?: string
+  guardrailWarnings?: string[]
 }
+
+export type BrandMemory = {
+  projectId: string
+  promise: string
+  voiceWords: string[]
+  avoidWords: string[]
+  palette: string[]
+  updatedAt: string
+}
+
+export type BrandMemoryInput = Omit<BrandMemory, 'updatedAt'>
 
 export type ConceptBranch = {
   id: string
@@ -46,27 +59,34 @@ const goalHooks: Record<CreativeGoal, string> = {
   Topluluk: 'insanların kendinden bir parça bulacağı ortak bir alan',
 }
 
-export function generateCreativeDirection(input: CreativeBriefInput): CreativeDirection {
+export function findAvoidedTerms(text: string, terms: string[]): string[] {
+  const normalized = text.toLocaleLowerCase('tr-TR')
+  return [...new Set(terms.map(term => term.trim()).filter(Boolean).filter(term => normalized.includes(term.toLocaleLowerCase('tr-TR'))))]
+}
+
+export function generateCreativeDirection(input: CreativeBriefInput, memory?: BrandMemoryInput): CreativeDirection {
   const brand = input.brand.trim()
   const audience = input.audience.trim()
   const challenge = input.challenge.trim()
   return {
     title: `${brand} için: Yakından bak`,
-    concept: `${brand}, ${audience} için “${challenge}” konusunu ${goalHooks[input.goal]} üzerinden ele alıyor. Fikir, markanın gündelik hayatta küçük ama anlamlı bir fark yaratmasını merkeze alıyor.`,
+    concept: `${brand}, ${audience} için “${challenge}” konusunu ${goalHooks[input.goal]} üzerinden ele alıyor. Fikir, markanın gündelik hayatta küçük ama anlamlı bir fark yaratmasını merkeze alıyor.${memory?.promise ? ` Marka vaadiyle bağı: ${memory.promise}.` : ''}`,
     message: `${brand}, ${audience} için yeni bir bakış açısı açıyor.`,
-    visual: `${input.tone} bir görsel dil; ${toneDirections[input.tone]} kurulmalı. Ana görselde gerçek bir kullanım anı, yanında kısa ve akılda kalıcı bir başlık yer almalı.`,
+    visual: `${input.tone} bir görsel dil; ${toneDirections[input.tone]} kurulmalı. Ana görselde gerçek bir kullanım anı, yanında kısa ve akılda kalıcı bir başlık yer almalı.${memory?.palette.length ? ` Marka paleti: ${memory.palette.join(' · ')}.` : ''}`,
     starterTasks: ['Referans ve rakip taraması yap', 'Ana mesaj ve başlık alternatifleri yaz', 'İlk görsel yön panosunu hazırla'],
+    brandFit: memory ? [memory.promise && `Vaat · ${memory.promise}`, memory.voiceWords.length && `Ton · ${memory.voiceWords.join(' · ')}`, memory.palette.length && `Renk · ${memory.palette.join(' · ')}`].filter(Boolean).join('  /  ') : undefined,
+    guardrailWarnings: memory ? findAvoidedTerms(`${brand} ${audience} ${challenge}`, memory.avoidWords) : [],
   }
 }
 
-export function generateConceptBranches(brief: CreativeBriefInput): ConceptBranchDraft[] {
+export function generateConceptBranches(brief: CreativeBriefInput, memory?: BrandMemoryInput): ConceptBranchDraft[] {
   const brand = brief.brand.trim()
   const audience = brief.audience.trim()
   const challenge = brief.challenge.trim()
   return [
-    { angle: 'İçgörü', title: `${brand} · Görünmeyeni fark et`, concept: `${audience} için “${challenge}” ihtiyacının ardındaki küçük ama gerçek içgörüyü görünür kıl. Fikir, tanıdık bir anı yeni bir bakışla yeniden anlatıyor.`, visual: 'Yakın plan detaylar, gerçek kullanıcı anları ve tek bir güçlü görsel metafor.' },
-    { angle: 'Ritüel', title: `${brand} · Günün yeni ritmi`, concept: `${brand} deneyimini ${audience} için günlük hayatın içine yerleştir. “${challenge}” noktasından başlayan fikir, tekrar edilebilir küçük bir marka ritüeli öneriyor.`, visual: 'Günün farklı anlarını izleyen seri kompozisyonlar, sıcak ışık ve ritmik tekrar.' },
-    { angle: 'Katılım', title: `${brand} · Fikre sen de katıl`, concept: `${audience} kitlesini “${challenge}” konusunu birlikte şekillendirmeye davet et. Marka, cevabı tek başına vermek yerine topluluğun katkısına alan açıyor.`, visual: 'Kullanıcı katkılarını bir araya getiren modüler grafikler ve paylaşılabilir kısa içerikler.' },
+    { angle: 'İçgörü', title: `${brand} · Görünmeyeni fark et`, concept: `${audience} için “${challenge}” ihtiyacının ardındaki küçük ama gerçek içgörüyü görünür kıl. Fikir, tanıdık bir anı yeni bir bakışla yeniden anlatıyor.${memory?.promise ? ` Yön, “${memory.promise}” vaadini destekliyor.` : ''}`, visual: `Yakın plan detaylar, gerçek kullanıcı anları ve tek bir güçlü görsel metafor.${memory?.palette.length ? ` Palet ${memory.palette.join(' · ')} ile sınırlı.` : ''}` },
+    { angle: 'Ritüel', title: `${brand} · Günün yeni ritmi`, concept: `${brand} deneyimini ${audience} için günlük hayatın içine yerleştir. “${challenge}” noktasından başlayan fikir, tekrar edilebilir küçük bir marka ritüeli öneriyor.${memory?.voiceWords.length ? ` İletişim tonu ${memory.voiceWords.join(' · ')} çizgisinde.` : ''}`, visual: `Günün farklı anlarını izleyen seri kompozisyonlar, sıcak ışık ve ritmik tekrar.${memory?.palette.length ? ` Marka renkleri ${memory.palette.join(' · ')}.` : ''}` },
+    { angle: 'Katılım', title: `${brand} · Fikre sen de katıl`, concept: `${audience} kitlesini “${challenge}” konusunu birlikte şekillendirmeye davet et. Marka, cevabı tek başına vermek yerine topluluğun katkısına alan açıyor.${memory?.promise ? ` Katkı deneyimi “${memory.promise}” vaadiyle bağ kuruyor.` : ''}`, visual: `Kullanıcı katkılarını bir araya getiren modüler grafikler ve paylaşılabilir kısa içerikler.${memory?.palette.length ? ` Renk paleti ${memory.palette.join(' · ')}.` : ''}` },
   ]
 }
 

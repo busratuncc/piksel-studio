@@ -1,9 +1,10 @@
 import type { Project, Task, TaskActivity, TaskStatus } from './types'
-import { chooseConceptBranch, toggleConceptVote, type ConceptBranch, type ConceptBranchDraft, type CreativeBriefInput, type CreativeDirection } from './creativeUtils'
+import { chooseConceptBranch, toggleConceptVote, type BrandMemory, type BrandMemoryInput, type ConceptBranch, type ConceptBranchDraft, type CreativeBriefInput, type CreativeDirection } from './creativeUtils'
 
 const KEY = 'piksel-studio-projects-v1'
 const BRIEF_KEY = 'piksel-studio-creative-briefs-v1'
 const BRANCH_KEY = 'piksel-studio-concept-branches-v1'
+const BRAND_MEMORY_KEY = 'piksel-studio-brand-memory-v1'
 const wait = (ms = 320) => new Promise(resolve => setTimeout(resolve, ms))
 const day = (offset: number) => { const date = new Date(); date.setDate(date.getDate() + offset); return date.toISOString().slice(0, 10) }
 const taskActivity = (action: string): TaskActivity => { let actor = 'Ekip üyesi'; try { actor = JSON.parse(sessionStorage.getItem('piksel-studio-user') || '{}').name || actor } catch { /* Use a generic actor when no session profile is stored. */ } return { id: crypto.randomUUID(), action, actor, at: new Date().toISOString() } }
@@ -42,7 +43,7 @@ function read(): Project[] {
 }
 function write(projects: Project[]) { localStorage.setItem(KEY, JSON.stringify(projects)) }
 
-export type SavedCreativeBrief = CreativeBriefInput & CreativeDirection & { id: string; createdAt: string }
+export type SavedCreativeBrief = CreativeBriefInput & CreativeDirection & { id: string; createdAt: string; brandMemory?: BrandMemoryInput }
 function readBriefs(): SavedCreativeBrief[] {
   try { const stored: unknown = JSON.parse(localStorage.getItem(BRIEF_KEY) || '[]'); return Array.isArray(stored) ? stored as SavedCreativeBrief[] : [] }
   catch { localStorage.removeItem(BRIEF_KEY); return [] }
@@ -51,11 +52,22 @@ function readBranches(): ConceptBranch[] {
   try { const stored: unknown = JSON.parse(localStorage.getItem(BRANCH_KEY) || '[]'); return Array.isArray(stored) ? stored as ConceptBranch[] : [] }
   catch { localStorage.removeItem(BRANCH_KEY); return [] }
 }
+function readBrandMemory(): BrandMemory[] {
+  try { const stored: unknown = JSON.parse(localStorage.getItem(BRAND_MEMORY_KEY) || '[]'); return Array.isArray(stored) ? stored as BrandMemory[] : [] }
+  catch { localStorage.removeItem(BRAND_MEMORY_KEY); return [] }
+}
 
 // Mock REST API: asynchronous JSON operations with localStorage persistence.
 export const api = {
   async getCreativeBriefs(): Promise<SavedCreativeBrief[]> { await wait(180); return structuredClone(readBriefs()) },
-  async saveCreativeBrief(input: CreativeBriefInput & CreativeDirection): Promise<SavedCreativeBrief> {
+  async getBrandMemory(projectId: string): Promise<BrandMemory | undefined> { await wait(150); return structuredClone(readBrandMemory().find(memory => memory.projectId === projectId)) },
+  async saveBrandMemory(input: BrandMemoryInput): Promise<BrandMemory> {
+    await wait(260)
+    const memory: BrandMemory = { ...input, updatedAt: new Date().toISOString() }
+    localStorage.setItem(BRAND_MEMORY_KEY, JSON.stringify([memory, ...readBrandMemory().filter(item => item.projectId !== input.projectId)]))
+    return structuredClone(memory)
+  },
+  async saveCreativeBrief(input: CreativeBriefInput & CreativeDirection & { brandMemory?: BrandMemoryInput }): Promise<SavedCreativeBrief> {
     await wait(320)
     const brief: SavedCreativeBrief = { ...input, id: crypto.randomUUID(), createdAt: new Date().toISOString() }
     localStorage.setItem(BRIEF_KEY, JSON.stringify([brief, ...readBriefs()]))

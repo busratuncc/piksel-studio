@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { chooseConceptBranch, generateConceptBranches, generateCreativeDirection, toggleConceptVote, type ConceptBranch } from './creativeUtils'
+import { chooseConceptBranch, findAvoidedTerms, generateConceptBranches, generateCreativeDirection, toggleConceptVote, type BrandMemoryInput, type ConceptBranch } from './creativeUtils'
 
 describe('generateCreativeDirection', () => {
   it('brief cevaplarını tutarlı bir konsept ve görev planına dönüştürür', () => {
@@ -9,6 +9,16 @@ describe('generateCreativeDirection', () => {
     expect(result.concept).toContain('sabah rutinini güzelleştirmek')
     expect(result.visual).toContain('yumuşak geçişler')
     expect(result.starterTasks).toHaveLength(3)
+  })
+
+  it('marka hafızasını konsept yönüne taşır ve sakıncalı ifadeleri yakalar', () => {
+    const memory: BrandMemoryInput = { projectId: 'p-1', promise: 'yerel üreticiye destek', voiceWords: ['samimi', 'yalın'], avoidWords: ['kusursuz', 'en iyi'], palette: ['#223344', '#e2b879'] }
+    const result = generateCreativeDirection({ brand: 'Minoa', audience: 'şehirli kahve severler', challenge: 'kusursuz kahve deneyimi', tone: 'Sakin', goal: 'Farkındalık' }, memory)
+    expect(result.concept).toContain('yerel üreticiye destek')
+    expect(result.visual).toContain('#223344')
+    expect(result.brandFit).toContain('samimi')
+    expect(result.guardrailWarnings).toEqual(['kusursuz'])
+    expect(findAvoidedTerms('En İyi kahve seçimi', ['en iyi', 'marka şöleni'])).toEqual(['en iyi'])
   })
 })
 
@@ -21,6 +31,14 @@ describe('Fikir Soy Ağacı', () => {
     expect(branches.map(branch => branch.angle)).toEqual(['İçgörü', 'Ritüel', 'Katılım'])
     expect(new Set(branches.map(branch => branch.concept)).size).toBe(3)
     expect(branches.every(branch => branch.title.includes('Minoa'))).toBe(true)
+  })
+
+  it('fikir kollarında marka vaadi, tonu ve renklerini korur', () => {
+    const memory: BrandMemoryInput = { projectId: 'p-1', promise: 'yerel üreticiye destek', voiceWords: ['samimi'], avoidWords: ['mükemmel'], palette: ['#223344'] }
+    const informed = generateConceptBranches(brief, memory)
+    expect(informed[0].concept).toContain('yerel üreticiye destek')
+    expect(informed[1].concept).toContain('samimi')
+    expect(informed[2].visual).toContain('#223344')
   })
 
   it('oy ekler ve aynı kullanıcının oyunu geri alır', () => {

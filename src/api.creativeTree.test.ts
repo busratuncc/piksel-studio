@@ -18,7 +18,10 @@ describe('creative tree API', () => {
   it('brief kollarını kaydeder, oyları günceller ve gerekçeli kararı kalıcılaştırır', async () => {
     vi.stubGlobal('localStorage', new MemoryStorage())
     const input: CreativeBriefInput = { brand: 'Minoa', audience: 'kahve meraklıları', challenge: 'sabah rutinini güzelleştirmek', tone: 'Sakin', goal: 'Topluluk' }
-    const brief = await api.saveCreativeBrief({ ...input, ...generateCreativeDirection(input) })
+    const memory = await api.saveBrandMemory({ projectId: 'p-1', promise: 'yerel üreticiye destek', voiceWords: ['samimi'], avoidWords: ['kusursuz'], palette: ['#223344'] })
+    expect(await api.getBrandMemory('p-1')).toEqual(memory)
+    const brief = await api.saveCreativeBrief({ ...input, ...generateCreativeDirection(input, memory), brandMemory: memory })
+    expect((await api.getCreativeBriefs())[0].brandMemory).toEqual(memory)
     const created = await api.createConceptBranches(brief.id, generateConceptBranches(brief))
 
     expect(created).toHaveLength(3)
