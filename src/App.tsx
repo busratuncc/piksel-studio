@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { Activity, ArrowLeft, ArrowRight, ArrowUpRight, BarChart3, Bell, CalendarDays, Check, CheckCircle2, ChevronDown, CircleHelp, Clock3, Command, FolderKanban, LayoutDashboard, LoaderCircle, LogOut, Menu, MoreHorizontal, Pencil, Plus, Search, Settings2, Sparkles, Trash2, Users, X } from 'lucide-react'
+import { Activity, AlarmClock, ArrowLeft, ArrowRight, ArrowUpRight, BarChart3, Bell, CalendarDays, Check, CheckCircle2, ChevronDown, CircleHelp, Clock3, Command, FolderKanban, LayoutDashboard, LoaderCircle, LogOut, Menu, MoreHorizontal, Pencil, Plus, Search, Settings2, Sparkles, Trash2, Users, X } from 'lucide-react'
 import { api } from './api'
 import type { Project, ProjectStatus, TaskPriority, TaskStatus } from './types'
 import { ForgotPasswordPage, LoginPage, OtpPage, ProjectBoard, RegisterPage, ReportsPage, TeamPage } from './extraPages'
@@ -36,6 +36,21 @@ function App() {
   }, [])
   const refresh = useCallback(async () => { setProjects(await api.getProjects()); setLoading(false) }, [])
   useEffect(() => { void refresh() }, [refresh])
+  useEffect(() => {
+    const key = `piksel-fired-reminders:${currentUser.email.toLowerCase()}`
+    const checkReminders = () => {
+      let fired: string[] = []
+      try { const stored: unknown = JSON.parse(localStorage.getItem(key) || '[]'); if (Array.isArray(stored)) fired = stored.filter((id): id is string => typeof id === 'string') } catch { fired = [] }
+      const seen = new Set(fired)
+      const due = projects.flatMap(project => project.tasks.filter(task => task.status !== 'Tamamlandı' && task.remindAt && new Date(task.remindAt).getTime() <= Date.now() && !seen.has(`${project.id}:${task.id}:${task.remindAt}`)).map(task => ({project,task,id:`${project.id}:${task.id}:${task.remindAt}`})))
+      if (!due.length) return
+      localStorage.setItem(key, JSON.stringify([...fired, ...due.map(item => item.id)]))
+      notify(due.length===1?`“${due[0].task.title}” görevi için anımsatıcı zamanı geldi.`:`${due.length} görev anımsatıcısının zamanı geldi.`)
+    }
+    checkReminders()
+    const timer = window.setInterval(checkReminders, 15_000)
+    return () => window.clearInterval(timer)
+  }, [projects, currentUser.email, notify])
   useEffect(() => { setMobileNav(false) }, [location.pathname])
   useEffect(() => {
     if (!notificationsOpen) return
@@ -104,8 +119,19 @@ function PageHeading({ eyebrow, title, description, action }: { eyebrow?: string
   return <div className="page-heading"><div>{eyebrow && <div className="eyebrow">{eyebrow}</div>}<h1>{title}</h1>{description && <p>{description}</p>}</div>{action}</div>
 }
 
-type DeadlineNotification = { id: string; projectId: string; projectName: string; taskTitle: string; due: string; days: number }
-const notificationItems = (projects: Project[]): DeadlineNotification[] => projects.flatMap(project => project.tasks.filter(task => task.status !== 'Tamamlandı' && daysLeft(task.due) <= 7).map(task => ({ id: `${project.id}:${task.id}:${task.due}`, projectId: project.id, projectName: project.name, taskTitle: task.title, due: task.due, days: daysLeft(task.due) }))).sort((a,b)=>a.days-b.days).slice(0,8)
+type DeadlineNotification = { id: string; projectId: string; projectName: string; taskTitle: string; due: string; days: number; detailTr: string; detailEn: string; kind: 'deadline'|'reminder'; at: number }
+const notificationItems = (projects: Project[]): DeadlineNotification[] => {
+  const now = Date.now()
+  const deadlines = projects.flatMap(project => project.tasks.filter(task => task.status !== 'Tamamlandı' && daysLeft(task.due) <= 7).map(task => {
+    const days = daysLeft(task.due)
+    return { id: `deadline:${project.id}:${task.id}:${task.due}`, projectId: project.id, projectName: project.name, taskTitle: task.title, due: task.due, days, detailTr: days<0?`${Math.abs(days)} gün gecikti`:days===0?'Bugün':`${days} gün içinde`, detailEn: days<0?`${Math.abs(days)} days overdue`:days===0?'Today':`In ${days} days`, kind:'deadline' as const, at:new Date(`${task.due}T09:00:00`).getTime() }
+  }))
+  const reminders = projects.flatMap(project => project.tasks.filter(task => task.status !== 'Tamamlandı' && task.remindAt && new Date(task.remindAt).getTime()-now <= 7*86400000).map(task => {
+    const at = new Date(task.remindAt!).getTime(); const days = Math.ceil((at-now)/86400000); const time = new Intl.DateTimeFormat('tr-TR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(new Date(at)); const timeEn = new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}).format(new Date(at))
+    return { id:`reminder:${project.id}:${task.id}:${task.remindAt}`,projectId:project.id,projectName:project.name,taskTitle:task.title,due:task.remindAt!,days,detailTr:days<0?`Anımsatma geçti · ${time}`:days===0?`Bugün · ${time}`:`${days} gün içinde · ${time}`,detailEn:days<0?`Reminder passed · ${timeEn}`:days===0?`Today · ${timeEn}`:`In ${days} days · ${timeEn}`,kind:'reminder' as const,at }
+  }))
+  return [...deadlines,...reminders].sort((a,b)=>a.at-b.at).slice(0,8)
+}
 const readNotificationIds = (email: string) => { try { const value = JSON.parse(localStorage.getItem(`piksel-read-notifications:${email}`) || '[]'); return Array.isArray(value) ? value.filter((id): id is string => typeof id === 'string') : [] } catch { return [] } }
 
 function NotificationBadge({ projects, userEmail }: { projects: Project[]; userEmail: string }) {
@@ -122,7 +148,7 @@ function NotificationCenter({ projects, userEmail, onClose, onRead }: { projects
   const unread = items.filter(item => !readIds.includes(item.id))
   const markAllRead = () => { localStorage.setItem(`piksel-read-notifications:${userEmail}`, JSON.stringify(items.map(item => item.id))); setRevision(value => value + 1); onRead() }
   const openItem = (item: DeadlineNotification) => { if (!readIds.includes(item.id)) { localStorage.setItem(`piksel-read-notifications:${userEmail}`, JSON.stringify([...readIds, item.id])); setRevision(value => value + 1); onRead() } onClose(); navigate(`/projects/${item.projectId}/board`) }
-  return <section className="notification-center" role="dialog" aria-label={t('notifications.title')}><header className="notification-center-head"><div><b>{t('notifications.title')}</b><span>{unread.length} {t('notifications.unread')}</span></div><button type="button" onClick={markAllRead} disabled={!unread.length}>{t('notifications.markAll')}</button></header>{items.length ? <div className="notification-list">{items.map(item=><button className={`notification-item ${readIds.includes(item.id)?'is-read':''}`} key={item.id} onClick={()=>openItem(item)}><span className={`notification-indicator ${item.days<0?'late':''}`}><CalendarDays size={15}/></span><span className="notification-text"><b>{item.taskTitle}</b><small>{item.projectName}</small><small>{item.days<0?`${Math.abs(item.days)} ${t('notifications.daysLate')}`:item.days===0?t('notifications.today'):`${item.days} ${language==='tr'?'gün içinde':'days left'}`}</small></span><ArrowUpRight size={15}/></button>)}</div>:<div className="notification-empty"><CheckCircle2 size={20}/><b>{t('notifications.empty')}</b><span>{t('notifications.noDeadlines')}</span></div>}</section>
+  return <section className="notification-center" role="dialog" aria-label={t('notifications.title')}><header className="notification-center-head"><div><b>{t('notifications.title')}</b><span>{unread.length} {t('notifications.unread')}</span></div><button type="button" onClick={markAllRead} disabled={!unread.length}>{t('notifications.markAll')}</button></header>{items.length ? <div className="notification-list">{items.map(item=><button className={`notification-item ${readIds.includes(item.id)?'is-read':''}`} key={item.id} onClick={()=>openItem(item)}><span className={`notification-indicator ${item.days<0?'late':''} ${item.kind==='reminder'?'reminder':''}`}>{item.kind==='reminder'?<AlarmClock size={15}/>:<CalendarDays size={15}/>}</span><span className="notification-text"><b>{item.taskTitle}</b><small>{item.projectName}</small><small>{language==='tr'?item.detailTr:item.detailEn}</small></span><ArrowUpRight size={15}/></button>)}</div>:<div className="notification-empty"><CheckCircle2 size={20}/><b>{t('notifications.empty')}</b><span>{t('notifications.noDeadlines')}</span></div>}</section>
 }
 
 function Dashboard({ projects, userName }: { projects: Project[]; userName: string }) {

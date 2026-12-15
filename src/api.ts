@@ -1,8 +1,9 @@
-import type { Project, Task, TaskStatus } from './types'
+import type { Project, Task, TaskActivity, TaskStatus } from './types'
 
 const KEY = 'piksel-studio-projects-v1'
 const wait = (ms = 320) => new Promise(resolve => setTimeout(resolve, ms))
 const day = (offset: number) => { const date = new Date(); date.setDate(date.getDate() + offset); return date.toISOString().slice(0, 10) }
+const taskActivity = (action: string): TaskActivity => { let actor = 'Ekip üyesi'; try { actor = JSON.parse(sessionStorage.getItem('piksel-studio-user') || '{}').name || actor } catch { /* Use a generic actor when no session profile is stored. */ } return { id: crypto.randomUUID(), action, actor, at: new Date().toISOString() } }
 const seed: Project[] = [
   { id: 'p-1', name: 'Minoa Coffee', client: 'Minoa Roastery', description: 'Şehrin ritmine eşlik eden yeni nesil kahve deneyimi için marka kimliği ve dijital dünya.', category: 'Marka kimliği', color: 'coral', deadline: day(12), status: 'Devam ediyor', updatedAt: new Date().toISOString(), tasks: [
     { id: 't-1', title: 'Görsel referans panosunu hazırla', status: 'Tamamlandı', assignee: 'EA', due: day(-2), priority: 'Düşük' }, { id: 't-2', title: 'Logo eskizlerini paylaş', status: 'Devam ediyor', assignee: 'SK', due: day(2), priority: 'Acil' }, { id: 't-3', title: 'Ambalaj uygulamalarını tasarla', status: 'Yapılacak', assignee: 'EA', due: day(7), priority: 'Yüksek' },
@@ -71,21 +72,21 @@ export const api = {
     await wait(350)
     const projects = read(); const project = projects.find(item => item.id === projectId)
     if (!project) throw new Error('Proje bulunamadı.')
-    project.tasks.push({ ...input, id: crypto.randomUUID() })
+    project.tasks.push({ ...input, id: crypto.randomUUID(), activity: [...(input.activity??[]), taskActivity('Görev oluşturuldu')] })
     project.updatedAt = new Date().toISOString(); write(projects); return structuredClone(project)
   },
   async editTask(projectId: string, taskId: string, input: Partial<Omit<Task, 'id'>>): Promise<Project> {
     await wait(300)
     const projects = read(); const project = projects.find(item => item.id === projectId)
     if (!project) throw new Error('Proje bulunamadı.')
-    project.tasks = project.tasks.map(task => task.id === taskId ? { ...task, ...input } : task)
+    project.tasks = project.tasks.map(task => task.id === taskId ? { ...task, ...input, activity: [...(task.activity??[]), taskActivity(input.remindAt!==task.remindAt?'Hatırlatıcı güncellendi':'Görev güncellendi')] } : task)
     project.updatedAt = new Date().toISOString(); write(projects); return structuredClone(project)
   },
   async moveTask(projectId: string, taskId: string, status: TaskStatus): Promise<Project> {
     await wait(220)
     const projects = read(); const project = projects.find(item => item.id === projectId)
     if (!project) throw new Error('Proje bulunamadı.')
-    project.tasks = project.tasks.map(task => task.id === taskId ? { ...task, status } : task)
+    project.tasks = project.tasks.map(task => task.id === taskId ? { ...task, status, activity: [...(task.activity??[]), taskActivity(`Durum “${status}” olarak değiştirildi`)] } : task)
     project.updatedAt = new Date().toISOString(); write(projects); return structuredClone(project)
   },
   async deleteTask(projectId: string, taskId: string): Promise<Project> {

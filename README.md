@@ -29,7 +29,7 @@ npm run dev
 - Türkçe ve İngilizce arayüz, seçimin tarayıcıda hatırlanması
 - Açık ve koyu tema, seçimin tarayıcıda hatırlanması
 - Görev tarihlerinden hesaplanan odak önerisi ve riskli görev bağlantıları
-- Teslimi yaklaşan görevler için okunma durumu tarayıcıda saklanan bildirim merkezi
+- Teslimi yaklaşan görevleri ve zamanlanmış anımsatıcıları gösteren, okunma durumu tarayıcıda saklanan bildirim merkezi; uygulama açıkken 15 saniyede bir kontrol edilen görev anımsatıcıları ve görevlerde etkinlik geçmişi
 - Ana ekranda 7 günlük görev planı, kişilere göre iş yükü ve proje ilerleme özeti
 - Görev ve proje teslimlerini filtreleyip aylar arasında gezebildiğin aylık takvim ve seçili gün ajandası
 - Farklı ekran boyutlarına uyum sağlayan responsive arayüz
