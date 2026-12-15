@@ -23,6 +23,7 @@ npm run dev
 - Form alanı doğrulama ve kayıt sırasında kullanıcı geri bildirimi
 - Kanban görev panosu: görev ekleme, düzenleme, silme, arama, öncelik belirleme/filtreleme, alt adım kontrol listeleri ve sütunlar arasında sürükleyip bırakma
 - Ekip iş yükü görünümü ve teslim tarihine göre filtrelenebilen raporlar
+- Raporları seçili tarih aralığına göre CSV indirme ve tüm proje verilerini JSON yedeği olarak dışa aktarma
 - Türkçe ve İngilizce arayüz, seçimin tarayıcıda hatırlanması
 - Açık ve koyu tema, seçimin tarayıcıda hatırlanması
 - Görev tarihlerinden hesaplanan odak önerisi ve riskli görev bağlantıları
