@@ -1,10 +1,12 @@
 import type { Project, Task, TaskActivity, TaskStatus } from './types'
 import { chooseConceptBranch, toggleConceptVote, type BrandMemory, type BrandMemoryInput, type ConceptBranch, type ConceptBranchDraft, type CreativeBriefInput, type CreativeDirection } from './creativeUtils'
+import type { FeedbackDraft, FeedbackEntry } from './feedbackUtils'
 
 const KEY = 'piksel-studio-projects-v1'
 const BRIEF_KEY = 'piksel-studio-creative-briefs-v1'
 const BRANCH_KEY = 'piksel-studio-concept-branches-v1'
 const BRAND_MEMORY_KEY = 'piksel-studio-brand-memory-v1'
+const FEEDBACK_KEY = 'piksel-studio-feedback-v1'
 const wait = (ms = 320) => new Promise(resolve => setTimeout(resolve, ms))
 const day = (offset: number) => { const date = new Date(); date.setDate(date.getDate() + offset); return date.toISOString().slice(0, 10) }
 const taskActivity = (action: string): TaskActivity => { let actor = 'Ekip üyesi'; try { actor = JSON.parse(sessionStorage.getItem('piksel-studio-user') || '{}').name || actor } catch { /* Use a generic actor when no session profile is stored. */ } return { id: crypto.randomUUID(), action, actor, at: new Date().toISOString() } }
@@ -56,6 +58,10 @@ function readBrandMemory(): BrandMemory[] {
   try { const stored: unknown = JSON.parse(localStorage.getItem(BRAND_MEMORY_KEY) || '[]'); return Array.isArray(stored) ? stored as BrandMemory[] : [] }
   catch { localStorage.removeItem(BRAND_MEMORY_KEY); return [] }
 }
+function readFeedback(): FeedbackEntry[] {
+  try { const stored: unknown = JSON.parse(localStorage.getItem(FEEDBACK_KEY) || '[]'); return Array.isArray(stored) ? stored as FeedbackEntry[] : [] }
+  catch { localStorage.removeItem(FEEDBACK_KEY); return [] }
+}
 
 // Mock REST API: asynchronous JSON operations with localStorage persistence.
 export const api = {
@@ -66,6 +72,33 @@ export const api = {
     const memory: BrandMemory = { ...input, updatedAt: new Date().toISOString() }
     localStorage.setItem(BRAND_MEMORY_KEY, JSON.stringify([memory, ...readBrandMemory().filter(item => item.projectId !== input.projectId)]))
     return structuredClone(memory)
+  },
+  async getFeedback(projectId: string): Promise<FeedbackEntry[]> { await wait(160); return structuredClone(readFeedback().filter(item => item.projectId === projectId).sort((a, b) => b.createdAt.localeCompare(a.createdAt))) },
+  async createFeedback(input: FeedbackDraft): Promise<FeedbackEntry> {
+    await wait(260)
+    if (!read().some(project => project.id === input.projectId)) throw new Error('Proje bulunamadı.')
+    const entry: FeedbackEntry = { ...input, quote: input.quote.trim(), nextStep: input.nextStep.trim(), id: crypto.randomUUID(), status: 'Yeni', createdAt: new Date().toISOString() }
+    localStorage.setItem(FEEDBACK_KEY, JSON.stringify([entry, ...readFeedback()]))
+    return structuredClone(entry)
+  },
+  async resolveFeedback(feedbackId: string): Promise<FeedbackEntry> {
+    await wait(180)
+    const items = readFeedback(); const entry = items.find(item => item.id === feedbackId)
+    if (!entry) throw new Error('Geri bildirim bulunamadı.')
+    if (entry.kind !== 'Onay') throw new Error('Yalnızca onay notu karar olarak kapatılabilir.')
+    entry.status = 'Karara bağlandı'; localStorage.setItem(FEEDBACK_KEY, JSON.stringify(items)); return structuredClone(entry)
+  },
+  async convertFeedbackToTask(feedbackId: string, taskInput: Omit<Task, 'id'>): Promise<{ feedback: FeedbackEntry; project: Project }> {
+    await wait(320)
+    const items = readFeedback(); const entry = items.find(item => item.id === feedbackId)
+    if (!entry) throw new Error('Geri bildirim bulunamadı.')
+    const projects = read(); const project = projects.find(item => item.id === entry.projectId)
+    if (!project) throw new Error('Proje bulunamadı.')
+    if (entry.taskId) return { feedback: structuredClone(entry), project: structuredClone(project) }
+    const task: Task = { ...taskInput, id: crypto.randomUUID(), activity: [...(taskInput.activity ?? []), taskActivity('Müşteri geri bildiriminden oluşturuldu')] }
+    project.tasks.push(task); project.updatedAt = new Date().toISOString(); entry.taskId = task.id; entry.status = 'Göreve aktarıldı'
+    write(projects); localStorage.setItem(FEEDBACK_KEY, JSON.stringify(items))
+    return { feedback: structuredClone(entry), project: structuredClone(project) }
   },
   async saveCreativeBrief(input: CreativeBriefInput & CreativeDirection & { brandMemory?: BrandMemoryInput }): Promise<SavedCreativeBrief> {
     await wait(320)
