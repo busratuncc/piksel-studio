@@ -21,7 +21,7 @@ npm run dev
 - Projeleri arama, durumlarına göre filtreleme ve ada/tarihe göre sıralama; hızlı arama için `Ctrl/⌘ + K`
 - Proje oluşturma, düzenleme ve onay adımlı silme
 - Form alanı doğrulama ve kayıt sırasında kullanıcı geri bildirimi
-- Kanban görev panosu: görev ekleme, düzenleme, silme, arama, öncelik belirleme/filtreleme, alt adım kontrol listeleri ve sütunlar arasında sürükleyip bırakma
+- Kanban görev panosu: görev ekleme, düzenleme, silme, arama, açıklama/teslim notu, öncelik belirleme/filtreleme, alt adım kontrol listeleri ve sütunlar arasında sürükleyip bırakma
 - Ekip iş yükü görünümü ve teslim tarihine göre filtrelenebilen raporlar
 - Raporları seçili tarih aralığına göre CSV indirme ve tüm proje verilerini JSON yedeği olarak dışa aktarma
 - Türkçe ve İngilizce arayüz, seçimin tarayıcıda hatırlanması

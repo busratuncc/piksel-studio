@@ -14,4 +14,4 @@ export type Project = {
   tasks: Task[]
   updatedAt: string
 }
-export type Task = { id: string; title: string; status: TaskStatus; assignee: string; due: string; priority?: TaskPriority; subtasks?: Subtask[] }
+export type Task = { id: string; title: string; description?: string; status: TaskStatus; assignee: string; due: string; priority?: TaskPriority; subtasks?: Subtask[] }
