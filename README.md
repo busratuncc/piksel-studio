@@ -22,8 +22,10 @@ npm run dev
 - Proje oluşturma, düzenleme ve onay adımlı silme
 - Form alanı doğrulama ve kayıt sırasında kullanıcı geri bildirimi
 - Kanban görev panosu: görev ekleme, düzenleme, silme, arama, açıklama/teslim notu, öncelik belirleme/filtreleme, alt adım kontrol listeleri ve sütunlar arasında sürükleyip bırakma
+- Proje panosunda açık göreve bağlanabilen, 25/50 dakikalık ve tarayıcıda hatırlanan Pomodoro odak sayacı
 - Ekip iş yükü görünümü ve teslim tarihine göre filtrelenebilen raporlar
 - Raporları seçili tarih aralığına göre CSV indirme ve tüm proje verilerini JSON yedeği olarak dışa aktarma
+- Görev panosunda açık göreve bağlanabilen, 25/50 dakikalık ve tarayıcıda hatırlanan Pomodoro odak sayacı
 - Türkçe ve İngilizce arayüz, seçimin tarayıcıda hatırlanması
 - Açık ve koyu tema, seçimin tarayıcıda hatırlanması
 - Görev tarihlerinden hesaplanan odak önerisi ve riskli görev bağlantıları
