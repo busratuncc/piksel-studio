@@ -11,6 +11,10 @@ npm run dev
 
 Üretim derlemesi için `npm run build`, derlemeyi yerelde görüntülemek için `npm run preview` komutlarını kullan.
 
+## Testler
+
+`npm test` ile görev filtreleme/sıralama, tarih sınırları, CSV formül güvenliği ve kayıt formu doğrulama testleri çalışır.
+
 ## Neler var?
 
 - React Router ile genel bakış, projeler, yeni proje ve proje detay sayfaları
