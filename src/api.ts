@@ -1,8 +1,9 @@
 import type { Project, Task, TaskActivity, TaskStatus } from './types'
-import type { CreativeBriefInput, CreativeDirection } from './creativeUtils'
+import { chooseConceptBranch, toggleConceptVote, type ConceptBranch, type ConceptBranchDraft, type CreativeBriefInput, type CreativeDirection } from './creativeUtils'
 
 const KEY = 'piksel-studio-projects-v1'
 const BRIEF_KEY = 'piksel-studio-creative-briefs-v1'
+const BRANCH_KEY = 'piksel-studio-concept-branches-v1'
 const wait = (ms = 320) => new Promise(resolve => setTimeout(resolve, ms))
 const day = (offset: number) => { const date = new Date(); date.setDate(date.getDate() + offset); return date.toISOString().slice(0, 10) }
 const taskActivity = (action: string): TaskActivity => { let actor = 'Ekip üyesi'; try { actor = JSON.parse(sessionStorage.getItem('piksel-studio-user') || '{}').name || actor } catch { /* Use a generic actor when no session profile is stored. */ } return { id: crypto.randomUUID(), action, actor, at: new Date().toISOString() } }
@@ -46,6 +47,10 @@ function readBriefs(): SavedCreativeBrief[] {
   try { const stored: unknown = JSON.parse(localStorage.getItem(BRIEF_KEY) || '[]'); return Array.isArray(stored) ? stored as SavedCreativeBrief[] : [] }
   catch { localStorage.removeItem(BRIEF_KEY); return [] }
 }
+function readBranches(): ConceptBranch[] {
+  try { const stored: unknown = JSON.parse(localStorage.getItem(BRANCH_KEY) || '[]'); return Array.isArray(stored) ? stored as ConceptBranch[] : [] }
+  catch { localStorage.removeItem(BRANCH_KEY); return [] }
+}
 
 // Mock REST API: asynchronous JSON operations with localStorage persistence.
 export const api = {
@@ -55,6 +60,31 @@ export const api = {
     const brief: SavedCreativeBrief = { ...input, id: crypto.randomUUID(), createdAt: new Date().toISOString() }
     localStorage.setItem(BRIEF_KEY, JSON.stringify([brief, ...readBriefs()]))
     return structuredClone(brief)
+  },
+  async getConceptBranches(briefId: string): Promise<ConceptBranch[]> { await wait(160); return structuredClone(readBranches().filter(branch => branch.briefId === briefId)) },
+  async createConceptBranches(briefId: string, drafts: ConceptBranchDraft[]): Promise<ConceptBranch[]> {
+    await wait(280)
+    const branches = readBranches(); const existing = branches.filter(branch => branch.briefId === briefId)
+    if (existing.length) return structuredClone(existing)
+    const created = drafts.map(draft => ({ ...draft, id: crypto.randomUUID(), briefId, votes: [], selected: false, decisionNote: '', createdAt: new Date().toISOString() }))
+    localStorage.setItem(BRANCH_KEY, JSON.stringify([...created, ...branches]))
+    return structuredClone(created)
+  },
+  async voteConceptBranch(briefId: string, branchId: string, memberId: string): Promise<ConceptBranch[]> {
+    await wait(180)
+    const branches = readBranches(); const branch = branches.find(item => item.id === branchId && item.briefId === briefId)
+    if (!branch) throw new Error('Fikir kolu bulunamadı.')
+    const next = branches.map(item => item.id === branchId ? { ...item, votes: toggleConceptVote(item.votes, memberId) } : item)
+    localStorage.setItem(BRANCH_KEY, JSON.stringify(next))
+    return structuredClone(next.filter(item => item.briefId === briefId))
+  },
+  async decideConceptBranch(briefId: string, branchId: string, rationale: string): Promise<ConceptBranch[]> {
+    await wait(220)
+    const current = readBranches().filter(branch => branch.briefId === briefId)
+    const next = chooseConceptBranch(current, branchId, rationale)
+    const all = readBranches().filter(branch => branch.briefId !== briefId)
+    localStorage.setItem(BRANCH_KEY, JSON.stringify([...next, ...all]))
+    return structuredClone(next)
   },
   async getProjects(): Promise<Project[]> { await wait(); return structuredClone(read()) },
   async getProject(id: string): Promise<Project | undefined> { await wait(220); return structuredClone(read().find(project => project.id === id)) },

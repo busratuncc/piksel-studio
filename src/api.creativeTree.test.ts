@@ -1,0 +1,37 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { api } from './api'
+import { generateConceptBranches, generateCreativeDirection, type CreativeBriefInput } from './creativeUtils'
+
+class MemoryStorage implements Storage {
+  private values = new Map<string, string>()
+  get length() { return this.values.size }
+  clear() { this.values.clear() }
+  getItem(key: string) { return this.values.get(key) ?? null }
+  key(index: number) { return [...this.values.keys()][index] ?? null }
+  removeItem(key: string) { this.values.delete(key) }
+  setItem(key: string, value: string) { this.values.set(key, String(value)) }
+}
+
+describe('creative tree API', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('brief kollarını kaydeder, oyları günceller ve gerekçeli kararı kalıcılaştırır', async () => {
+    vi.stubGlobal('localStorage', new MemoryStorage())
+    const input: CreativeBriefInput = { brand: 'Minoa', audience: 'kahve meraklıları', challenge: 'sabah rutinini güzelleştirmek', tone: 'Sakin', goal: 'Topluluk' }
+    const brief = await api.saveCreativeBrief({ ...input, ...generateCreativeDirection(input) })
+    const created = await api.createConceptBranches(brief.id, generateConceptBranches(brief))
+
+    expect(created).toHaveLength(3)
+    expect(await api.createConceptBranches(brief.id, generateConceptBranches(brief))).toEqual(created)
+
+    const voted = await api.voteConceptBranch(brief.id, created[1].id, 'ece@example.com')
+    expect(voted.find(branch => branch.id === created[1].id)?.votes).toEqual(['ece@example.com'])
+    const unvoted = await api.voteConceptBranch(brief.id, created[1].id, 'ece@example.com')
+    expect(unvoted.find(branch => branch.id === created[1].id)?.votes).toEqual([])
+
+    const decided = await api.decideConceptBranch(brief.id, created[2].id, 'Topluluk geri bildirimiyle daha uyumlu.')
+    expect(decided.filter(branch => branch.selected)).toHaveLength(1)
+    expect(decided.find(branch => branch.id === created[2].id)).toMatchObject({ selected: true, decisionNote: 'Topluluk geri bildirimiyle daha uyumlu.' })
+    expect(await api.getConceptBranches(brief.id)).toEqual(decided)
+  })
+})
