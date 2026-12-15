@@ -1,6 +1,8 @@
 import type { Project, Task, TaskActivity, TaskStatus } from './types'
+import type { CreativeBriefInput, CreativeDirection } from './creativeUtils'
 
 const KEY = 'piksel-studio-projects-v1'
+const BRIEF_KEY = 'piksel-studio-creative-briefs-v1'
 const wait = (ms = 320) => new Promise(resolve => setTimeout(resolve, ms))
 const day = (offset: number) => { const date = new Date(); date.setDate(date.getDate() + offset); return date.toISOString().slice(0, 10) }
 const taskActivity = (action: string): TaskActivity => { let actor = 'Ekip üyesi'; try { actor = JSON.parse(sessionStorage.getItem('piksel-studio-user') || '{}').name || actor } catch { /* Use a generic actor when no session profile is stored. */ } return { id: crypto.randomUUID(), action, actor, at: new Date().toISOString() } }
@@ -39,8 +41,21 @@ function read(): Project[] {
 }
 function write(projects: Project[]) { localStorage.setItem(KEY, JSON.stringify(projects)) }
 
+export type SavedCreativeBrief = CreativeBriefInput & CreativeDirection & { id: string; createdAt: string }
+function readBriefs(): SavedCreativeBrief[] {
+  try { const stored: unknown = JSON.parse(localStorage.getItem(BRIEF_KEY) || '[]'); return Array.isArray(stored) ? stored as SavedCreativeBrief[] : [] }
+  catch { localStorage.removeItem(BRIEF_KEY); return [] }
+}
+
 // Mock REST API: asynchronous JSON operations with localStorage persistence.
 export const api = {
+  async getCreativeBriefs(): Promise<SavedCreativeBrief[]> { await wait(180); return structuredClone(readBriefs()) },
+  async saveCreativeBrief(input: CreativeBriefInput & CreativeDirection): Promise<SavedCreativeBrief> {
+    await wait(320)
+    const brief: SavedCreativeBrief = { ...input, id: crypto.randomUUID(), createdAt: new Date().toISOString() }
+    localStorage.setItem(BRIEF_KEY, JSON.stringify([brief, ...readBriefs()]))
+    return structuredClone(brief)
+  },
   async getProjects(): Promise<Project[]> { await wait(); return structuredClone(read()) },
   async getProject(id: string): Promise<Project | undefined> { await wait(220); return structuredClone(read().find(project => project.id === id)) },
   async createProject(input: Omit<Project, 'id' | 'tasks' | 'updatedAt'>): Promise<Project> {
