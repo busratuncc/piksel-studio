@@ -1,0 +1,35 @@
+# Piksel Studio
+
+Yaratıcı ekipler için React ve TypeScript ile hazırlanmış proje ve görev takip uygulaması.
+
+## Çalıştırma
+
+```bash
+npm install
+npm run dev
+```
+
+Üretim derlemesi için `npm run build`, derlemeyi yerelde görüntülemek için `npm run preview` komutlarını kullan.
+
+## Neler var?
+
+- React Router ile genel bakış, projeler, yeni proje ve proje detay sayfaları
+- Demo giriş/çıkış akışı (`ece@piksel.studio` / `piksel2026`)
+- Hesap oluşturma akışı, 245 bölgeyi arayabilen ülke kodu seçimi, parola gücü göstergesi ve simüle edilen SMS OTP (`246810`)
+- Parolayı unuttum akışı, kayıtlı e-posta/telefon eşleştirmesi, OTP adımı ve parola yenileme
+- Kayıtta zorunlu kullanım koşulları ve gizlilik bilgilendirmesi onayı, isteğe bağlı e-posta duyurusu izni
+- Projeleri arama, durumlarına göre filtreleme ve ada/tarihe göre sıralama; hızlı arama için `Ctrl/⌘ + K`
+- Proje oluşturma, düzenleme ve onay adımlı silme
+- Form alanı doğrulama ve kayıt sırasında kullanıcı geri bildirimi
+- Kanban görev panosu: görev ekleme, düzenleme, silme, arama, öncelik belirleme/filtreleme, alt adım kontrol listeleri ve sütunlar arasında sürükleyip bırakma
+- Ekip iş yükü görünümü ve teslim tarihine göre filtrelenebilen raporlar
+- Türkçe ve İngilizce arayüz, seçimin tarayıcıda hatırlanması
+- Açık ve koyu tema, seçimin tarayıcıda hatırlanması
+- Görev tarihlerinden hesaplanan odak önerisi ve riskli görev bağlantıları
+- Teslimi yaklaşan görevler için okunma durumu tarayıcıda saklanan bildirim merkezi
+- Ana ekranda 7 günlük görev planı, kişilere göre iş yükü ve proje ilerleme özeti
+- Görev ve proje teslimlerini filtreleyip aylar arasında gezebildiğin aylık takvim ve seçili gün ajandası
+- Farklı ekran boyutlarına uyum sağlayan responsive arayüz
+- `src/api.ts` içinde gecikmeli, asenkron sahte REST/JSON servisi; veriler `localStorage` içinde, demo oturumu `sessionStorage` içinde tutulur
+
+Yeni projeler ve görev değişiklikleri tarayıcıda saklanır. Başlangıç projeleri ilk açılışta örnek veri olarak yüklenir. Giriş, hesap ve OTP adımları prototip akışıdır. SMS gönderilmez, telefon numarası teyit edilmez. Hukuk metinleri örnek amaçlıdır ve gerçek ürün için düzenlenmelidir. Demo hesap parolaları bu tarayıcıda PBKDF2 özeti olarak saklanır.

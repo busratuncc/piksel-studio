@@ -1,0 +1,98 @@
+import type { Project, Task, TaskStatus } from './types'
+
+const KEY = 'piksel-studio-projects-v1'
+const wait = (ms = 320) => new Promise(resolve => setTimeout(resolve, ms))
+const day = (offset: number) => { const date = new Date(); date.setDate(date.getDate() + offset); return date.toISOString().slice(0, 10) }
+const seed: Project[] = [
+  { id: 'p-1', name: 'Minoa Coffee', client: 'Minoa Roastery', description: 'Şehrin ritmine eşlik eden yeni nesil kahve deneyimi için marka kimliği ve dijital dünya.', category: 'Marka kimliği', color: 'coral', deadline: day(12), status: 'Devam ediyor', updatedAt: new Date().toISOString(), tasks: [
+    { id: 't-1', title: 'Görsel referans panosunu hazırla', status: 'Tamamlandı', assignee: 'EA', due: day(-2), priority: 'Düşük' }, { id: 't-2', title: 'Logo eskizlerini paylaş', status: 'Devam ediyor', assignee: 'SK', due: day(2), priority: 'Acil' }, { id: 't-3', title: 'Ambalaj uygulamalarını tasarla', status: 'Yapılacak', assignee: 'EA', due: day(7), priority: 'Yüksek' },
+  ] },
+  { id: 'p-2', name: 'Yol Arkadaşı', client: 'Yol Arkadaşı App', description: 'Yolda olmayı kolaylaştıran, topluluk odaklı bir mobil deneyim.', category: 'Dijital ürün', color: 'blue', deadline: day(19), status: 'Devam ediyor', updatedAt: new Date().toISOString(), tasks: [
+    { id: 't-4', title: 'Kullanıcı akışlarını netleştir', status: 'Tamamlandı', assignee: 'NA', due: day(-1), priority: 'Düşük' }, { id: 't-5', title: 'Arayüz sistemini kur', status: 'Devam ediyor', assignee: 'EA', due: day(4), priority: 'Yüksek' }, { id: 't-6', title: 'Prototip testlerini planla', status: 'Yapılacak', assignee: 'SK', due: day(10), priority: 'Orta' },
+  ] },
+  { id: 'p-3', name: 'Kök & Toprak', client: 'Kök & Toprak', description: 'Yerel üreticilerden ilham alan sürdürülebilir yaşam mağazası.', category: 'Web tasarımı', color: 'green', deadline: day(28), status: 'Planlama', updatedAt: new Date().toISOString(), tasks: [
+    { id: 't-7', title: 'Keşif görüşmesini tamamla', status: 'Tamamlandı', assignee: 'SK', due: day(1), priority: 'Düşük' }, { id: 't-8', title: 'İçerik envanterini çıkar', status: 'Yapılacak', assignee: 'NA', due: day(6), priority: 'Orta' },
+  ] },
+  { id: 'p-4', name: 'Pera Sessions', client: 'Pera Sahne', description: 'Şehrin yeni seslerini bir araya getiren canlı performans serisi.', category: 'Kampanya', color: 'purple', deadline: day(-4), status: 'Tamamlandı', updatedAt: new Date().toISOString(), tasks: [
+    { id: 't-9', title: 'Kampanya görsellerini teslim et', status: 'Tamamlandı', assignee: 'EA', due: day(-5), priority: 'Düşük' }, { id: 't-10', title: 'Sosyal medya kitini hazırla', status: 'Tamamlandı', assignee: 'NA', due: day(-4), priority: 'Düşük' },
+  ] },
+]
+
+function read(): Project[] {
+  const stored = localStorage.getItem(KEY)
+  if (stored) { try {
+    const projects = JSON.parse(stored) as Project[]
+    let migrated = false
+    const normalized = projects.map(project => ({ ...project, tasks: project.tasks.map(task => {
+      if (task.priority) return task
+      migrated = true
+      const untilDue = Math.ceil((new Date(`${task.due}T00:00:00`).getTime() - new Date(new Date().toDateString()).getTime()) / 86400000)
+      const priority = task.status === 'Tamamlandı' ? 'Düşük' : untilDue <= 3 ? 'Yüksek' : untilDue <= 7 ? 'Orta' : 'Düşük'
+      return { ...task, priority: priority as Task['priority'] }
+    }) }))
+    if (migrated) write(normalized)
+    return normalized
+  } catch { localStorage.removeItem(KEY) } }
+  localStorage.setItem(KEY, JSON.stringify(seed))
+  return seed
+}
+function write(projects: Project[]) { localStorage.setItem(KEY, JSON.stringify(projects)) }
+
+// Mock REST API: asynchronous JSON operations with localStorage persistence.
+export const api = {
+  async getProjects(): Promise<Project[]> { await wait(); return structuredClone(read()) },
+  async getProject(id: string): Promise<Project | undefined> { await wait(220); return structuredClone(read().find(project => project.id === id)) },
+  async createProject(input: Omit<Project, 'id' | 'tasks' | 'updatedAt'>): Promise<Project> {
+    await wait(450)
+    const project: Project = { ...input, id: crypto.randomUUID(), tasks: [], updatedAt: new Date().toISOString() }
+    write([project, ...read()]); return structuredClone(project)
+  },
+  async updateProject(projectId: string, changes: Partial<Omit<Project, 'id' | 'tasks' | 'updatedAt'>>): Promise<Project> {
+    await wait(350)
+    const projects = read(); const index = projects.findIndex(item => item.id === projectId)
+    if (index < 0) throw new Error('Proje bulunamadı.')
+    projects[index] = { ...projects[index], ...changes, updatedAt: new Date().toISOString() }
+    write(projects); return structuredClone(projects[index])
+  },
+  async deleteProject(projectId: string): Promise<void> {
+    await wait(400)
+    const projects = read(); const next = projects.filter(project => project.id !== projectId)
+    if (next.length === projects.length) throw new Error('Proje bulunamadı.')
+    write(next)
+  },
+  async updateTask(projectId: string, taskId: string, status: Project['tasks'][number]['status']): Promise<Project> {
+    await wait(280)
+    const projects = read(); const project = projects.find(item => item.id === projectId)
+    if (!project) throw new Error('Proje bulunamadı.')
+    project.tasks = project.tasks.map(task => task.id === taskId ? { ...task, status } : task)
+    project.updatedAt = new Date().toISOString(); write(projects); return structuredClone(project)
+  },
+  async createTask(projectId: string, input: Omit<Task, 'id'>): Promise<Project> {
+    await wait(350)
+    const projects = read(); const project = projects.find(item => item.id === projectId)
+    if (!project) throw new Error('Proje bulunamadı.')
+    project.tasks.push({ ...input, id: crypto.randomUUID() })
+    project.updatedAt = new Date().toISOString(); write(projects); return structuredClone(project)
+  },
+  async editTask(projectId: string, taskId: string, input: Partial<Omit<Task, 'id'>>): Promise<Project> {
+    await wait(300)
+    const projects = read(); const project = projects.find(item => item.id === projectId)
+    if (!project) throw new Error('Proje bulunamadı.')
+    project.tasks = project.tasks.map(task => task.id === taskId ? { ...task, ...input } : task)
+    project.updatedAt = new Date().toISOString(); write(projects); return structuredClone(project)
+  },
+  async moveTask(projectId: string, taskId: string, status: TaskStatus): Promise<Project> {
+    await wait(220)
+    const projects = read(); const project = projects.find(item => item.id === projectId)
+    if (!project) throw new Error('Proje bulunamadı.')
+    project.tasks = project.tasks.map(task => task.id === taskId ? { ...task, status } : task)
+    project.updatedAt = new Date().toISOString(); write(projects); return structuredClone(project)
+  },
+  async deleteTask(projectId: string, taskId: string): Promise<Project> {
+    await wait(320)
+    const projects = read(); const project = projects.find(item => item.id === projectId)
+    if (!project) throw new Error('Proje bulunamadı.')
+    project.tasks = project.tasks.filter(task => task.id !== taskId)
+    project.updatedAt = new Date().toISOString(); write(projects); return structuredClone(project)
+  },
+}
