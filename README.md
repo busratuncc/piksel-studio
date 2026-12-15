@@ -21,7 +21,7 @@ npm run dev
 - Projeleri arama, durumlarına göre filtreleme ve ada/tarihe göre sıralama; hızlı arama için `Ctrl/⌘ + K`
 - Proje oluşturma, düzenleme ve onay adımlı silme
 - Form alanı doğrulama ve kayıt sırasında kullanıcı geri bildirimi
-- Kanban görev panosu: görev ekleme, çoğaltma, düzenleme, silme, arama, açıklama/teslim notu, tasarım/içerik/geliştirme/inceleme etiketleri ve etiket filtresi, sorumlu kişi filtresi, teslim tarihi filtresi (geciken, bugün, yaklaşan), tıklanabilir görev özeti (tümü, devam eden, geciken, tamamlanan), görev kartlarında teslimat uyarıları ve tüm filtreleri sıfırlama, öncelik belirleme/filtreleme, alt adım kontrol listeleri ve sütunlar arasında sürükleyip bırakma, pano/liste görünümü, görünüm tercihini hatırlama ve filtrelenmiş görevleri Excel uyumlu CSV dışa aktarma
+- Kanban görev panosu: görev ekleme, çoğaltma, düzenleme, silme, arama, açıklama/teslim notu, tasarım/içerik/geliştirme/inceleme etiketleri ve etiket filtresi, sorumlu kişi filtresi, teslim tarihi filtresi (geciken, bugün, yaklaşan), tıklanabilir görev özeti (tümü, devam eden, geciken, tamamlanan), görev kartlarında teslimat uyarıları ve tüm filtreleri sıfırlama, öncelik belirleme/filtreleme, alt adım kontrol listeleri ve sütunlar arasında sürükleyip bırakma, pano/liste görünümü, görünüm tercihini hatırlama ve filtrelenmiş görevleri Excel uyumlu CSV dışa aktarma ve öncelik/teslim tarihi/görev adına göre sıralama
 - Proje panosunda açık göreve bağlanabilen, 25/50 dakikalık ve tarayıcıda hatırlanan Pomodoro odak sayacı
 - Ekip iş yükü görünümü ve teslim tarihine göre filtrelenebilen raporlar
 - Raporları seçili tarih aralığına göre CSV indirme ve tüm proje verilerini JSON yedeği olarak dışa aktarma
