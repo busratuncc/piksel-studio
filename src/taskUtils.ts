@@ -45,7 +45,7 @@ export const csvCell = (value: unknown) => {
 }
 
 export function buildTasksCsv(tasks: Task[], language: 'tr'|'en', assigneeNames: Record<string,string> = {}, customFieldNames: Record<string,string> = {}) {
-  const headers = language==='tr'?['Görev','Açıklama','Durum','Öncelik','Atanan kişi','Teslim tarihi','Etiketler','Alt adımlar','Alt adım planı','Özel alanlar','Kart kapağı']:['Task','Description','Status','Priority','Assignee','Due date','Labels','Checklist','Checklist plan','Custom fields','Card cover']
+  const headers = language==='tr'?['Görev','Açıklama','Durum','Öncelik','Atanan kişi','Teslim tarihi','Etiketler','Alt adımlar','Alt adım planı','Özel alanlar','Kart kapağı','Bağlantı ekleri']:['Task','Description','Status','Priority','Assignee','Due date','Labels','Checklist','Checklist plan','Custom fields','Card cover','Attachments']
   const rows = tasks.map(task=>[
     task.title,task.description??'',task.status,language==='tr'?(task.priority??'Orta'):englishPriority(task.priority),
     assigneeNames[task.assignee]??task.assignee,task.due,(task.labels??[]).map(label=>language==='tr'?label:englishLabel(label)).join(', '),
@@ -53,6 +53,7 @@ export function buildTasksCsv(tasks: Task[], language: 'tr'|'en', assigneeNames:
     (task.subtasks??[]).map(item=>`${item.completed?'✓':'○'} ${item.title}${item.assignee?` · ${assigneeNames[item.assignee]??item.assignee}`:''}${item.due?` · ${item.due}`:''}`).join(' | '),
     Object.entries(task.customFieldValues??{}).filter(([id])=>customFieldNames[id]).map(([id,value])=>`${customFieldNames[id]}: ${String(value)}`).join(' | '),
     task.cover === 'sage' ? (language==='tr'?'Adaçayı':'Sage') : task.cover === 'terracotta' ? (language==='tr'?'Kiremit':'Terracotta') : task.cover === 'ocean' ? (language==='tr'?'Okyanus':'Ocean') : task.cover === 'orchid' ? (language==='tr'?'Orkide':'Orchid') : task.cover === 'midnight' ? (language==='tr'?'Gece':'Midnight') : '',
+    (task.attachments??[]).map(item=>`${item.title}: ${item.url}`).join(' | '),
   ])
   return `\uFEFF${[headers,...rows].map(row=>row.map(csvCell).join(',')).join('\r\n')}`
 }
