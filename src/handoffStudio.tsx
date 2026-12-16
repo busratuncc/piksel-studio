@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowDownToLine, ArrowRight, CalendarDays, Check, CheckCheck, FileDown, FileText, LoaderCircle, Printer, Sparkles } from 'lucide-react'
+import { ArrowDownToLine, ArrowRight, CalendarDays, Check, CheckCheck, CheckCircle2, CircleAlert, FileDown, FileText, LoaderCircle, Printer, Sparkles } from 'lucide-react'
 import { api, type SavedCreativeBrief } from './api'
 import type { BrandMemory, ConceptBranch } from './creativeUtils'
+import { contrastRatio } from './contrastUtils'
 import type { FeedbackEntry } from './feedbackUtils'
-import { buildHandoffMarkdown } from './handoffUtils'
+import { buildHandoffMarkdown, type HandoffCheck } from './handoffUtils'
 import type { ReferenceItem } from './referenceUtils'
 import type { Project } from './types'
 
@@ -39,9 +40,21 @@ export function HandoffStudio({ projects }: { projects: Project[] }) {
   const selectedBranches = useMemo(() => branches.filter(branch => branch.selected), [branches])
   const progress = project?.tasks.length ? Math.round(project.tasks.filter(task => task.status === 'Tamamlandı').length / project.tasks.length * 100) : 0
   const openTasks = project?.tasks.filter(task => task.status !== 'Tamamlandı') ?? []
+  const paletteContrast = memory?.palette.length && memory.palette.length > 1 ? contrastRatio(memory.palette[0], memory.palette[1]) ?? 0 : 0
+  const readinessChecks: HandoffCheck[] = project ? [
+    { id: 'brand', title: 'Marka hafızası', detail: memory?.promise?.trim() && (memory.palette?.length ?? 0) >= 2 ? 'Marka vaadi ve renk paleti hazır.' : 'Marka vaadi ile en az iki renk ekle.', complete: Boolean(memory?.promise?.trim() && (memory.palette?.length ?? 0) >= 2), href: '/idea-studio' },
+    { id: 'brief', title: 'Yaratıcı brief', detail: brief ? 'Kaydedilmiş fikir yönü bulundu.' : 'Bir fikir yönü oluşturup atölye arşivine kaydet.', complete: Boolean(brief), href: '/idea-studio' },
+    { id: 'decision', title: 'Ekip kararı', detail: selectedBranches.length ? `${selectedBranches.length} konsept yönü seçildi.` : 'Fikir ağacında bir yön seç ve gerekçesini kaydet.', complete: selectedBranches.length > 0, href: '/idea-studio' },
+    { id: 'contrast', title: 'Renk kontrastı', detail: paletteContrast >= 4.5 ? `${paletteContrast.toFixed(2)}:1 · AA normal metin eşiği geçti.` : paletteContrast ? `${paletteContrast.toFixed(2)}:1 · AA normal metin için 4.5:1 hedefle.` : 'Kontrast Laboratuvarı’nda bir metin ve zemin eşleşmesi kaydet.', complete: paletteContrast >= 4.5, href: '/color-lab' },
+    { id: 'references', title: 'Görsel referanslar', detail: references.length >= 3 ? `${references.length} referans teslim dosyasına eklendi.` : `${references.length}/3 referans var, en az üç tane ekle.`, complete: references.length >= 3, href: '/reference-board' },
+    { id: 'feedback', title: 'Geri bildirimler', detail: feedback.some(item => item.status === 'Yeni') ? `${feedback.filter(item => item.status === 'Yeni').length} not karar bekliyor.` : 'Açık müşteri notu bulunmuyor.', complete: !feedback.some(item => item.status === 'Yeni'), href: '/feedback-studio' },
+    { id: 'tasks', title: 'Görev planı', detail: project.tasks.length && !openTasks.length ? 'Tüm proje görevleri tamamlandı.' : project.tasks.length ? `${openTasks.length} açık görev kaldı.` : 'Projeye görev ekle ve teslim adımlarını tamamla.', complete: project.tasks.length > 0 && openTasks.length === 0, href: `/projects/${project.id}/board` },
+  ] : []
+  const readyCount = readinessChecks.filter(check => check.complete).length
+  const readinessScore = readinessChecks.length ? Math.round(readyCount / readinessChecks.length * 100) : 0
   const downloadMarkdown = () => {
     if (!project) return
-    const markdown = buildHandoffMarkdown({ project, memory, brief, selectedBranches, references, feedback })
+    const markdown = buildHandoffMarkdown({ project, memory, brief, selectedBranches, references, feedback, checks: readinessChecks })
     const url = URL.createObjectURL(new Blob([markdown], { type: 'text/markdown;charset=utf-8' }))
     const anchor = document.createElement('a'); anchor.href = url; anchor.download = `${project.name.toLocaleLowerCase('tr-TR').replace(/[^a-z0-9]+/g, '-')}-yaratici-teslim.md`; anchor.click(); URL.revokeObjectURL(url)
     setExported(true)
@@ -51,6 +64,7 @@ export function HandoffStudio({ projects }: { projects: Project[] }) {
     <div className="handoff-project-picker"><label htmlFor="handoff-project">Teslim dosyası hazırlanacak proje</label><select id="handoff-project" value={projectId} onChange={event => setProjectId(event.target.value)} disabled={!projects.length}><option value="">Proje seç</option>{projects.map(item => <option key={item.id} value={item.id}>{item.name} · {item.client}</option>)}</select>{project && <span><CalendarDays size={13}/> Teslim {new Date(`${project.deadline}T00:00:00`).toLocaleDateString('tr-TR',{day:'numeric',month:'short',year:'numeric'})}</span>}</div>
     {loading ? <div className="handoff-loading"><LoaderCircle className="spin" size={20}/> Proje malzemeleri bir araya getiriliyor</div> : loadError ? <div className="panel handoff-empty"><b>{loadError}</b></div> : project ? <>
       {exported && <div className="handoff-export-notice" role="status"><Check size={14}/> Markdown teslim dosyası indirildi.</div>}
+      <section className="panel handoff-readiness"><div className="handoff-readiness-head"><div><div className="eyebrow">TESLİM ÖNCESİ KONTROL</div><h2>Proje paylaşmaya ne kadar hazır?</h2><p>Eksik adımları tamamlamak için bir kontrol maddesini aç.</p></div><div className={`handoff-readiness-score ${readinessScore===100?'ready':''}`}><b>{readinessScore}%</b><span>{readyCount}/{readinessChecks.length} adım</span></div></div><div className="handoff-readiness-meter"><span style={{width:`${readinessScore}%`}}/></div><div className="handoff-readiness-grid">{readinessChecks.map(check=><a key={check.id} href={check.href} className={`handoff-check-item ${check.complete?'complete':''}`}><span>{check.complete?<CheckCircle2 size={15}/>:<CircleAlert size={15}/>}</span><div><b>{check.title}</b><small>{check.detail}</small></div><ArrowRight size={13}/></a>)}</div></section>
       <article className="handoff-document"><header className={`handoff-cover ${project.color}`}><div className="handoff-cover-top"><span>PIKSEL STUDIO · CREATIVE HANDOFF</span><span>01 / 01</span></div><div className="handoff-cover-main"><div><span className="handoff-category">{project.category}</span><h2>{project.name}</h2><p>{project.description || `${project.client} için yaratıcı stüdyo projesi.`}</p></div><div className="handoff-cover-stamp">P<span>✳</span></div></div><div className="handoff-cover-footer"><span>{project.client}</span><span><CalendarDays size={13}/> {new Date(`${project.deadline}T00:00:00`).toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric'})}</span></div></header>
         <div className="handoff-stat-row"><div><span>İLERLEME</span><b>%{progress}</b><i><span style={{width:`${progress}%`}}/></i></div><div><span>GÖREV</span><b>{project.tasks.length.toString().padStart(2,'0')}</b><small>{openTasks.length} açık</small></div><div><span>REFERANS</span><b>{references.length.toString().padStart(2,'0')}</b><small>görsel araştırma</small></div><div><span>KARAR</span><b>{feedback.filter(item => item.status==='Karara bağlandı').length.toString().padStart(2,'0')}</b><small>{feedback.length} geri bildirim</small></div></div>
         <div className="handoff-content-grid"><section className="handoff-block handoff-brand-block"><div className="handoff-block-title"><span>01</span><div><div className="eyebrow">MARKA YÖNÜ</div><h3>Marka hafızası</h3></div></div>{memory ? <><p className="handoff-promise">{memory.promise || 'Marka vaadi henüz yazılmamış.'}</p><div className="handoff-voice-tags">{memory.voiceWords.map(word=><span key={word}>{word}</span>)}</div><div className="handoff-colors">{memory.palette.map(color=><span key={color} title={color} style={{backgroundColor:color}}><small>{color}</small></span>)}</div>{memory.avoidWords.length>0&&<div className="handoff-avoid"><b>Kaçınılacak ifadeler</b><span>{memory.avoidWords.join(' · ')}</span></div>}</> : <p className="handoff-muted">Bu proje için marka hafızası kaydı bulunmuyor.</p>}</section>

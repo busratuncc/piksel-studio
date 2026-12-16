@@ -4,8 +4,10 @@ import type { ReferenceItem } from './referenceUtils'
 import type { Project } from './types'
 import type { BrandMemory } from './creativeUtils'
 
-export function buildHandoffMarkdown(input: { project: Project; memory?: BrandMemory; brief?: SavedCreativeBrief; selectedBranches: Array<{ title: string; concept: string; decisionNote: string }>; references: ReferenceItem[]; feedback: FeedbackEntry[] }): string {
-  const { project, memory, brief, selectedBranches, references, feedback } = input
+export type HandoffCheck = { id: string; title: string; detail: string; complete: boolean; href: string }
+
+export function buildHandoffMarkdown(input: { project: Project; memory?: BrandMemory; brief?: SavedCreativeBrief; selectedBranches: Array<{ title: string; concept: string; decisionNote: string }>; references: ReferenceItem[]; feedback: FeedbackEntry[]; checks?: HandoffCheck[] }): string {
+  const { project, memory, brief, selectedBranches, references, feedback, checks = [] } = input
   const tasks = project.tasks
   const lines = [
     `# ${project.name} · Yaratıcı teslim dosyası`,
@@ -17,6 +19,10 @@ export function buildHandoffMarkdown(input: { project: Project; memory?: BrandMe
     '',
     '## Proje özeti',
     project.description || 'Bu proje için henüz açıklama eklenmemiş.',
+    '',
+    '## Teslim öncesi kontrol',
+    `**Hazır olan:** ${checks.filter(check => check.complete).length}/${checks.length}`,
+    ...checks.map(check => `- [${check.complete ? 'x' : ' '}] **${check.title}** — ${check.detail}`),
     '',
     '## Marka hafızası',
     `**Marka vaadi:** ${memory?.promise || 'Eklenmemiş'}`,
