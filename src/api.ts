@@ -2,7 +2,7 @@ import type { Project, Task, TaskActivity, TaskStatus } from './types'
 import { chooseConceptBranch, toggleConceptVote, type BrandMemory, type BrandMemoryInput, type ConceptBranch, type ConceptBranchDraft, type CreativeBriefInput, type CreativeDirection } from './creativeUtils'
 import type { FeedbackDraft, FeedbackEntry } from './feedbackUtils'
 import type { ReferenceDraft, ReferenceItem } from './referenceUtils'
-import { createStarterQualityChecks, validateQualityCheck, type QualityCheck, type QualityCheckDraft } from './qaUtils'
+import { createStarterQualityChecks, validateQualityCheck, validateQualityEvidence, type QualityCheck, type QualityCheckDraft } from './qaUtils'
 
 const KEY = 'piksel-studio-projects-v1'
 const BRIEF_KEY = 'piksel-studio-creative-briefs-v1'
@@ -103,6 +103,16 @@ export const api = {
     const all = readQualityChecks()
     if (!all.some(check => check.projectId === projectId && check.id === checkId)) throw new Error('Kontrol maddesi bulunamadı.')
     const next = all.map(check => check.projectId === projectId && check.id === checkId ? { ...check, completed: !check.completed, updatedAt: new Date().toISOString() } : check)
+    localStorage.setItem(QUALITY_KEY, JSON.stringify(next))
+    return structuredClone(next.filter(check => check.projectId === projectId))
+  },
+  async updateQualityEvidence(projectId: string, checkId: string, evidence: string): Promise<QualityCheck[]> {
+    await wait(140)
+    const error = validateQualityEvidence(evidence)
+    if (error) throw new Error(error)
+    const all = readQualityChecks()
+    if (!all.some(check => check.projectId === projectId && check.id === checkId)) throw new Error('Kontrol maddesi bulunamadı.')
+    const next = all.map(check => check.projectId === projectId && check.id === checkId ? { ...check, evidence: evidence.trim(), updatedAt: new Date().toISOString() } : check)
     localStorage.setItem(QUALITY_KEY, JSON.stringify(next))
     return structuredClone(next.filter(check => check.projectId === projectId))
   },

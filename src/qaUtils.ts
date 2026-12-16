@@ -1,5 +1,5 @@
 export type QualityCategory = 'Marka' | 'İçerik' | 'Görsel' | 'Teknik' | 'Erişilebilirlik' | 'Teslim'
-export type QualityCheck = { id: string; projectId: string; title: string; category: QualityCategory; completed: boolean; custom: boolean; updatedAt: string }
+export type QualityCheck = { id: string; projectId: string; title: string; category: QualityCategory; completed: boolean; custom: boolean; evidence?: string; updatedAt: string }
 export type QualityCheckDraft = Pick<QualityCheck, 'projectId' | 'title' | 'category'>
 
 export const qualityCategories: QualityCategory[] = ['Marka', 'İçerik', 'Görsel', 'Teknik', 'Erişilebilirlik', 'Teslim']
@@ -29,4 +29,23 @@ export function getQualityProgress(checks: QualityCheck[]): { total: number; com
   const completed = checks.filter(check => check.completed).length
   const total = checks.length
   return { total, completed, percent: total ? Math.round(completed / total * 100) : 0, remaining: total - completed }
+}
+
+export function validateQualityEvidence(value: string): string | null {
+  if (value.trim().length > 300) return 'Kanıt notu en fazla 300 karakter olabilir.'
+  return null
+}
+
+export function buildQualityMarkdown(projectName: string, client: string, checks: QualityCheck[], now = new Date()): string {
+  const progress = getQualityProgress(checks)
+  const date = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }).format(now)
+  const lines = [`# ${projectName} · Teslim kalite kontrolü`, '', `**Müşteri:** ${client}`, `**Hazırlanma tarihi:** ${date}`, `**Hazır olma:** ${progress.completed}/${progress.total} kontrol · %${progress.percent}`, '', '## Kontrol listesi', '']
+  for (const category of qualityCategories) {
+    const items = checks.filter(check => check.category === category)
+    if (!items.length) continue
+    lines.push(`### ${category}`)
+    for (const item of items) lines.push(`- [${item.completed ? 'x' : ' '}] ${item.title}${item.custom ? ' _(özel madde)_' : ''}${item.evidence?.trim() ? `\n  - Kanıt / not: ${item.evidence.trim().replace(/\n/g, '\n    ')}` : ''}`)
+    lines.push('')
+  }
+  return `${lines.join('\n')}\n`
 }
