@@ -328,6 +328,22 @@ export const api = {
     project.updatedAt = new Date().toISOString(); write(projects)
     return { project: structuredClone(project), comment: structuredClone(comment) }
   },
+  async toggleTaskWatch(projectId: string, taskId: string): Promise<{ project: Project; watchers: string[]; isWatching: boolean }> {
+    await wait(180)
+    const projects = read(); const project = projects.find(item => item.id === projectId)
+    if (!project) throw new Error('Proje bulunamadı.')
+    const task = project.tasks.find(item => item.id === taskId)
+    if (!task) throw new Error('Görev bulunamadı.')
+    let identity = 'demo@piksel.studio'
+    try { identity = JSON.parse(sessionStorage.getItem('piksel-studio-user') || '{}').email || identity } catch { /* Use the demo identity when no session profile is stored. */ }
+    const watchers = new Set(task.watchers ?? [])
+    const isWatching = !watchers.has(identity)
+    if (isWatching) watchers.add(identity); else watchers.delete(identity)
+    task.watchers = [...watchers]
+    task.activity = [...(task.activity ?? []), taskActivity(isWatching ? 'Kart takibi başlatıldı' : 'Kart takibi bırakıldı')]
+    project.updatedAt = new Date().toISOString(); write(projects)
+    return { project: structuredClone(project), watchers: [...task.watchers], isWatching }
+  },
   async moveTask(projectId: string, taskId: string, status: TaskStatus): Promise<Project> {
     await wait(220)
     const projects = read(); const project = projects.find(item => item.id === projectId)
