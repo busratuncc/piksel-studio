@@ -1,4 +1,4 @@
-import type { Project, Task, TaskActivity, TaskStatus } from './types'
+import type { Project, Task, TaskActivity, TaskComment, TaskStatus } from './types'
 import { chooseConceptBranch, toggleConceptVote, type BrandMemory, type BrandMemoryInput, type ConceptBranch, type ConceptBranchDraft, type CreativeBriefInput, type CreativeDirection } from './creativeUtils'
 import type { FeedbackDraft, FeedbackEntry } from './feedbackUtils'
 import type { ReferenceDraft, ReferenceItem } from './referenceUtils'
@@ -309,6 +309,24 @@ export const api = {
     project.tasks = project.tasks.map(task => task.id === taskId ? completeChecklistOnDone(project, { ...task, ...input, activity: [...(task.activity??[]), taskActivity(input.remindAt!==task.remindAt?'Hatırlatıcı güncellendi':'Görev güncellendi')] }) : task)
     applyDuePriorityAutomation(project)
     project.updatedAt = new Date().toISOString(); write(projects); return structuredClone(project)
+  },
+  async addTaskComment(projectId: string, taskId: string, text: string): Promise<{ project: Project; comment: TaskComment }> {
+    await wait(180)
+    const value = text.trim()
+    if (value.length < 2) throw new Error('Yorum en az 2 karakter olmalı.')
+    if (value.length > 600) throw new Error('Yorum en fazla 600 karakter olabilir.')
+    const projects = read(); const project = projects.find(item => item.id === projectId)
+    if (!project) throw new Error('Proje bulunamadı.')
+    const task = project.tasks.find(item => item.id === taskId)
+    if (!task) throw new Error('Görev bulunamadı.')
+    if ((task.comments ?? []).length >= 100) throw new Error('Bir karta en fazla 100 yorum eklenebilir.')
+    let author = 'Ekip üyesi'
+    try { author = JSON.parse(sessionStorage.getItem('piksel-studio-user') || '{}').name || author } catch { /* Keep generic author when no session profile is stored. */ }
+    const comment: TaskComment = { id: crypto.randomUUID(), text: value, author, createdAt: new Date().toISOString() }
+    task.comments = [...(task.comments ?? []), comment]
+    task.activity = [...(task.activity ?? []), taskActivity('Karta yorum eklendi')]
+    project.updatedAt = new Date().toISOString(); write(projects)
+    return { project: structuredClone(project), comment: structuredClone(comment) }
   },
   async moveTask(projectId: string, taskId: string, status: TaskStatus): Promise<Project> {
     await wait(220)

@@ -9,6 +9,7 @@ export type BoardCustomField = { id: string; name: string; type: BoardCustomFiel
 export type BoardAutomationSettings = { elevateDuePriority: boolean; daysBeforeDue: 1 | 2 | 3 | 5; completeChecklistOnDone: boolean }
 export type TaskCover = 'none' | 'sage' | 'terracotta' | 'ocean' | 'orchid' | 'midnight'
 export type TaskAttachment = { id: string; title: string; url: string; addedAt: string }
+export type TaskComment = { id: string; text: string; author: string; createdAt: string }
 export type Project = {
   id: string
   name: string
@@ -23,4 +24,4 @@ export type Project = {
   automationSettings?: BoardAutomationSettings
   updatedAt: string
 }
-export type Task = { id: string; title: string; description?: string; status: TaskStatus; assignee: string; due: string; priority?: TaskPriority; labels?: TaskLabel[]; subtasks?: Subtask[]; customFieldValues?: Record<string, string | number | boolean>; cover?: TaskCover; attachments?: TaskAttachment[]; remindAt?: string; activity?: TaskActivity[] }
+export type Task = { id: string; title: string; description?: string; status: TaskStatus; assignee: string; due: string; priority?: TaskPriority; labels?: TaskLabel[]; subtasks?: Subtask[]; customFieldValues?: Record<string, string | number | boolean>; cover?: TaskCover; attachments?: TaskAttachment[]; comments?: TaskComment[]; remindAt?: string; activity?: TaskActivity[] }
