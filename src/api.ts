@@ -2,6 +2,7 @@ import type { Project, Task, TaskActivity, TaskStatus } from './types'
 import { chooseConceptBranch, toggleConceptVote, type BrandMemory, type BrandMemoryInput, type ConceptBranch, type ConceptBranchDraft, type CreativeBriefInput, type CreativeDirection } from './creativeUtils'
 import type { FeedbackDraft, FeedbackEntry } from './feedbackUtils'
 import type { ReferenceDraft, ReferenceItem } from './referenceUtils'
+import { createStarterQualityChecks, validateQualityCheck, type QualityCheck, type QualityCheckDraft } from './qaUtils'
 
 const KEY = 'piksel-studio-projects-v1'
 const BRIEF_KEY = 'piksel-studio-creative-briefs-v1'
@@ -9,6 +10,7 @@ const BRANCH_KEY = 'piksel-studio-concept-branches-v1'
 const BRAND_MEMORY_KEY = 'piksel-studio-brand-memory-v1'
 const FEEDBACK_KEY = 'piksel-studio-feedback-v1'
 const REFERENCES_KEY = 'piksel-studio-references-v1'
+const QUALITY_KEY = 'piksel-studio-quality-checks-v1'
 const wait = (ms = 320) => new Promise(resolve => setTimeout(resolve, ms))
 const day = (offset: number) => { const date = new Date(); date.setDate(date.getDate() + offset); return date.toISOString().slice(0, 10) }
 const taskActivity = (action: string): TaskActivity => { let actor = 'Ekip üyesi'; try { actor = JSON.parse(sessionStorage.getItem('piksel-studio-user') || '{}').name || actor } catch { /* Use a generic actor when no session profile is stored. */ } return { id: crypto.randomUUID(), action, actor, at: new Date().toISOString() } }
@@ -68,9 +70,52 @@ function readReferences(): ReferenceItem[] {
   try { const stored: unknown = JSON.parse(localStorage.getItem(REFERENCES_KEY) || '[]'); return Array.isArray(stored) ? stored as ReferenceItem[] : [] }
   catch { localStorage.removeItem(REFERENCES_KEY); return [] }
 }
+function readQualityChecks(): QualityCheck[] {
+  try { const stored: unknown = JSON.parse(localStorage.getItem(QUALITY_KEY) || '[]'); return Array.isArray(stored) ? stored as QualityCheck[] : [] }
+  catch { localStorage.removeItem(QUALITY_KEY); return [] }
+}
 
 // Mock REST API: asynchronous JSON operations with localStorage persistence.
 export const api = {
+  async getQualityChecks(projectId: string): Promise<QualityCheck[]> {
+    await wait(140)
+    const all = readQualityChecks()
+    let projectChecks = all.filter(check => check.projectId === projectId)
+    if (!projectChecks.length) {
+      projectChecks = createStarterQualityChecks(projectId)
+      localStorage.setItem(QUALITY_KEY, JSON.stringify([...projectChecks, ...all]))
+    }
+    return structuredClone(projectChecks)
+  },
+  async addQualityCheck(input: QualityCheckDraft): Promise<QualityCheck[]> {
+    await wait(180)
+    const error = validateQualityCheck(input)
+    if (error) throw new Error(error)
+    if (!read().some(project => project.id === input.projectId)) throw new Error('Proje bulunamadı.')
+    const all = readQualityChecks()
+    const item: QualityCheck = { ...input, title: input.title.trim(), id: crypto.randomUUID(), completed: false, custom: true, updatedAt: new Date().toISOString() }
+    const next = [item, ...all]
+    localStorage.setItem(QUALITY_KEY, JSON.stringify(next))
+    return structuredClone(next.filter(check => check.projectId === input.projectId))
+  },
+  async toggleQualityCheck(projectId: string, checkId: string): Promise<QualityCheck[]> {
+    await wait(120)
+    const all = readQualityChecks()
+    if (!all.some(check => check.projectId === projectId && check.id === checkId)) throw new Error('Kontrol maddesi bulunamadı.')
+    const next = all.map(check => check.projectId === projectId && check.id === checkId ? { ...check, completed: !check.completed, updatedAt: new Date().toISOString() } : check)
+    localStorage.setItem(QUALITY_KEY, JSON.stringify(next))
+    return structuredClone(next.filter(check => check.projectId === projectId))
+  },
+  async deleteQualityCheck(projectId: string, checkId: string): Promise<QualityCheck[]> {
+    await wait(120)
+    const all = readQualityChecks()
+    const target = all.find(check => check.projectId === projectId && check.id === checkId)
+    if (!target) throw new Error('Kontrol maddesi bulunamadı.')
+    if (!target.custom) throw new Error('Hazır kontrol maddeleri silinemez.')
+    const next = all.filter(check => check.id !== checkId)
+    localStorage.setItem(QUALITY_KEY, JSON.stringify(next))
+    return structuredClone(next.filter(check => check.projectId === projectId))
+  },
   async getCreativeBriefs(): Promise<SavedCreativeBrief[]> { await wait(180); return structuredClone(readBriefs()) },
   async getBrandMemory(projectId: string): Promise<BrandMemory | undefined> { await wait(150); return structuredClone(readBrandMemory().find(memory => memory.projectId === projectId)) },
   async saveBrandMemory(input: BrandMemoryInput): Promise<BrandMemory> {
