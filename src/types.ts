@@ -6,6 +6,7 @@ export type Subtask = { id: string; title: string; completed: boolean; assignee?
 export type TaskActivity = { id: string; action: string; actor: string; at: string }
 export type BoardCustomFieldType = 'Metin' | 'Sayı' | 'Tarih' | 'Onay kutusu' | 'Açılır liste'
 export type BoardCustomField = { id: string; name: string; type: BoardCustomFieldType; options?: string[]; showOnCard: boolean }
+export type BoardAutomationSettings = { elevateDuePriority: boolean; daysBeforeDue: 1 | 2 | 3 | 5; completeChecklistOnDone: boolean }
 export type Project = {
   id: string
   name: string
@@ -17,6 +18,7 @@ export type Project = {
   status: ProjectStatus
   tasks: Task[]
   customFields?: BoardCustomField[]
+  automationSettings?: BoardAutomationSettings
   updatedAt: string
 }
 export type Task = { id: string; title: string; description?: string; status: TaskStatus; assignee: string; due: string; priority?: TaskPriority; labels?: TaskLabel[]; subtasks?: Subtask[]; customFieldValues?: Record<string, string | number | boolean>; remindAt?: string; activity?: TaskActivity[] }

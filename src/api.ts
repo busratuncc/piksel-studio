@@ -50,6 +50,28 @@ function read(): Project[] {
   return seed
 }
 function write(projects: Project[]) { localStorage.setItem(KEY, JSON.stringify(projects)) }
+const priorityRank: Record<NonNullable<Task['priority']>, number> = { Düşük: 0, Orta: 1, Yüksek: 2, Acil: 3 }
+function applyDuePriorityAutomation(project: Project, now = new Date()): boolean {
+  const settings = project.automationSettings
+  if (!settings?.elevateDuePriority) return false
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
+  let changed = false
+  project.tasks = project.tasks.map(task => {
+    if (task.status === 'Tamamlandı') return task
+    const due = new Date(`${task.due}T00:00:00`).getTime()
+    const daysLeft = Math.ceil((due - today) / 86400000)
+    if (!Number.isFinite(due) || daysLeft > settings.daysBeforeDue) return task
+    const priority: NonNullable<Task['priority']> = daysLeft <= 0 ? 'Acil' : 'Yüksek'
+    if (priorityRank[task.priority ?? 'Orta'] >= priorityRank[priority]) return task
+    changed = true
+    return { ...task, priority, activity: [...(task.activity ?? []), taskActivity(`Otomasyon: Son tarih yaklaştığı için öncelik ${priority} yapıldı`)] }
+  })
+  return changed
+}
+function completeChecklistOnDone(project: Project, task: Task): Task {
+  if (!project.automationSettings?.completeChecklistOnDone || task.status !== 'Tamamlandı' || !(task.subtasks ?? []).some(item => !item.completed)) return task
+  return { ...task, subtasks: task.subtasks?.map(item => ({ ...item, completed: true })), activity: [...(task.activity ?? []), taskActivity('Otomasyon: Görev tamamlandığında tüm alt adımlar kapatıldı')] }
+}
 
 export type SavedCreativeBrief = CreativeBriefInput & CreativeDirection & { id: string; createdAt: string; brandMemory?: BrandMemoryInput }
 function readBriefs(): SavedCreativeBrief[] {
@@ -235,8 +257,8 @@ export const api = {
     localStorage.setItem(BRANCH_KEY, JSON.stringify([...next, ...all]))
     return structuredClone(next)
   },
-  async getProjects(): Promise<Project[]> { await wait(); return structuredClone(read()) },
-  async getProject(id: string): Promise<Project | undefined> { await wait(220); return structuredClone(read().find(project => project.id === id)) },
+  async getProjects(): Promise<Project[]> { await wait(); const projects = read(); let changed = false; projects.forEach(project => { if (applyDuePriorityAutomation(project)) changed = true }); if (changed) write(projects); return structuredClone(projects) },
+  async getProject(id: string): Promise<Project | undefined> { await wait(220); const projects = read(); const project = projects.find(item => item.id === id); if (project && applyDuePriorityAutomation(project)) write(projects); return structuredClone(project) },
   async createProject(input: Omit<Project, 'id' | 'tasks' | 'updatedAt'>): Promise<Project> {
     await wait(450)
     const project: Project = { ...input, id: crypto.randomUUID(), tasks: [], updatedAt: new Date().toISOString() }
@@ -268,28 +290,32 @@ export const api = {
     await wait(280)
     const projects = read(); const project = projects.find(item => item.id === projectId)
     if (!project) throw new Error('Proje bulunamadı.')
-    project.tasks = project.tasks.map(task => task.id === taskId ? { ...task, status } : task)
+    project.tasks = project.tasks.map(task => task.id === taskId ? completeChecklistOnDone(project, { ...task, status }) : task)
+    applyDuePriorityAutomation(project)
     project.updatedAt = new Date().toISOString(); write(projects); return structuredClone(project)
   },
   async createTask(projectId: string, input: Omit<Task, 'id'>): Promise<Project> {
     await wait(350)
     const projects = read(); const project = projects.find(item => item.id === projectId)
     if (!project) throw new Error('Proje bulunamadı.')
-    project.tasks.push({ ...input, id: crypto.randomUUID(), activity: [...(input.activity??[]), taskActivity('Görev oluşturuldu')] })
+    project.tasks.push(completeChecklistOnDone(project, { ...input, id: crypto.randomUUID(), activity: [...(input.activity??[]), taskActivity('Görev oluşturuldu')] }))
+    applyDuePriorityAutomation(project)
     project.updatedAt = new Date().toISOString(); write(projects); return structuredClone(project)
   },
   async editTask(projectId: string, taskId: string, input: Partial<Omit<Task, 'id'>>): Promise<Project> {
     await wait(300)
     const projects = read(); const project = projects.find(item => item.id === projectId)
     if (!project) throw new Error('Proje bulunamadı.')
-    project.tasks = project.tasks.map(task => task.id === taskId ? { ...task, ...input, activity: [...(task.activity??[]), taskActivity(input.remindAt!==task.remindAt?'Hatırlatıcı güncellendi':'Görev güncellendi')] } : task)
+    project.tasks = project.tasks.map(task => task.id === taskId ? completeChecklistOnDone(project, { ...task, ...input, activity: [...(task.activity??[]), taskActivity(input.remindAt!==task.remindAt?'Hatırlatıcı güncellendi':'Görev güncellendi')] }) : task)
+    applyDuePriorityAutomation(project)
     project.updatedAt = new Date().toISOString(); write(projects); return structuredClone(project)
   },
   async moveTask(projectId: string, taskId: string, status: TaskStatus): Promise<Project> {
     await wait(220)
     const projects = read(); const project = projects.find(item => item.id === projectId)
     if (!project) throw new Error('Proje bulunamadı.')
-    project.tasks = project.tasks.map(task => task.id === taskId ? { ...task, status, activity: [...(task.activity??[]), taskActivity(`Durum “${status}” olarak değiştirildi`)] } : task)
+    project.tasks = project.tasks.map(task => task.id === taskId ? completeChecklistOnDone(project, { ...task, status, activity: [...(task.activity??[]), taskActivity(`Durum “${status}” olarak değiştirildi`)] }) : task)
+    applyDuePriorityAutomation(project)
     project.updatedAt = new Date().toISOString(); write(projects); return structuredClone(project)
   },
   async deleteTask(projectId: string, taskId: string): Promise<Project> {
