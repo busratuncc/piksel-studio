@@ -381,4 +381,26 @@ export const api = {
     project.tasks = project.tasks.filter(task => task.id !== taskId)
     project.updatedAt = new Date().toISOString(); write(projects); return structuredClone(project)
   },
+  async archiveTask(projectId: string, taskId: string): Promise<Project> {
+    await wait(220)
+    const projects = read(); const project = projects.find(item => item.id === projectId)
+    if (!project) throw new Error('Proje bulunamadı.')
+    const taskIndex = project.tasks.findIndex(task => task.id === taskId)
+    if (taskIndex < 0) throw new Error('Görev bulunamadı.')
+    const [task] = project.tasks.splice(taskIndex, 1)
+    project.archivedTasks = [...(project.archivedTasks ?? []), { ...task, archivedAt: new Date().toISOString(), activity: [...(task.activity ?? []), taskActivity('Görev arşivlendi')] }]
+    project.updatedAt = new Date().toISOString(); write(projects); return structuredClone(project)
+  },
+  async restoreArchivedTask(projectId: string, taskId: string): Promise<Project> {
+    await wait(220)
+    const projects = read(); const project = projects.find(item => item.id === projectId)
+    if (!project) throw new Error('Proje bulunamadı.')
+    const task = (project.archivedTasks ?? []).find(item => item.id === taskId)
+    if (!task) throw new Error('Arşivlenmiş görev bulunamadı.')
+    const { archivedAt: _archivedAt, ...restoredTask } = task
+    project.tasks.push({ ...restoredTask, activity: [...(restoredTask.activity ?? []), taskActivity('Görev arşivden geri yüklendi')] })
+    project.archivedTasks = (project.archivedTasks ?? []).filter(item => item.id !== taskId)
+    applyDuePriorityAutomation(project)
+    project.updatedAt = new Date().toISOString(); write(projects); return structuredClone(project)
+  },
 }

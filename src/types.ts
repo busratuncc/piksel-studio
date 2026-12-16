@@ -20,8 +20,9 @@ export type Project = {
   deadline: string
   status: ProjectStatus
   tasks: Task[]
+  archivedTasks?: Task[]
   customFields?: BoardCustomField[]
   automationSettings?: BoardAutomationSettings
   updatedAt: string
 }
-export type Task = { id: string; title: string; description?: string; status: TaskStatus; assignee: string; due: string; startDate?: string; priority?: TaskPriority; labels?: TaskLabel[]; subtasks?: Subtask[]; customFieldValues?: Record<string, string | number | boolean>; cover?: TaskCover; attachments?: TaskAttachment[]; comments?: TaskComment[]; watchers?: string[]; remindAt?: string; activity?: TaskActivity[] }
+export type Task = { id: string; title: string; description?: string; status: TaskStatus; assignee: string; due: string; startDate?: string; archivedAt?: string; priority?: TaskPriority; labels?: TaskLabel[]; subtasks?: Subtask[]; customFieldValues?: Record<string, string | number | boolean>; cover?: TaskCover; attachments?: TaskAttachment[]; comments?: TaskComment[]; watchers?: string[]; remindAt?: string; activity?: TaskActivity[] }
