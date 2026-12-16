@@ -22,10 +22,10 @@ export function TimelineStudio({ projects }: { projects: Project[] }) {
     let live = true
     if (!project) { setEvents([]); return }
     setLoading(true); setError('')
-    Promise.all([api.getCreativeBriefs(), api.getReferences(project.id), api.getFeedback(project.id)]).then(async ([allBriefs, references, feedback]) => {
+    Promise.all([api.getCreativeBriefs(), api.getReferences(project.id), api.getFeedback(project.id), api.getReviewRounds(project.id)]).then(async ([allBriefs, references, feedback, reviews]) => {
       const briefs = allBriefs.filter(brief => brief.brandMemory?.projectId === project.id)
       const branchSets = await Promise.all(briefs.map(brief => api.getConceptBranches(brief.id)))
-      if (live) setEvents(buildProjectTimeline({ project, briefs, references, feedback, branches: branchSets.flat() as ConceptBranch[] }))
+      if (live) setEvents(buildProjectTimeline({ project, briefs, references, feedback, reviews, branches: branchSets.flat() as ConceptBranch[] }))
     }).catch(() => { if (live) setError('Proje geçmişi yüklenemedi. Yeniden deneyebilirsin.') }).finally(() => { if (live) setLoading(false) })
     return () => { live = false }
   }, [project?.id, project?.tasks])
