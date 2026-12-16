@@ -249,6 +249,15 @@ export const api = {
     projects[index] = { ...projects[index], ...changes, updatedAt: new Date().toISOString() }
     write(projects); return structuredClone(projects[index])
   },
+  async deleteProjectCustomField(projectId: string, fieldId: string): Promise<Project> {
+    await wait(180)
+    const projects = read(); const project = projects.find(item => item.id === projectId)
+    if (!project) throw new Error('Proje bulunamadı.')
+    if (!(project.customFields ?? []).some(field => field.id === fieldId)) throw new Error('Özel alan bulunamadı.')
+    project.customFields = (project.customFields ?? []).filter(field => field.id !== fieldId)
+    project.tasks = project.tasks.map(task => { const customFieldValues = { ...(task.customFieldValues ?? {}) }; delete customFieldValues[fieldId]; return { ...task, customFieldValues } })
+    project.updatedAt = new Date().toISOString(); write(projects); return structuredClone(project)
+  },
   async deleteProject(projectId: string): Promise<void> {
     await wait(400)
     const projects = read(); const next = projects.filter(project => project.id !== projectId)

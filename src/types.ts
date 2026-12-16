@@ -4,6 +4,8 @@ export type TaskPriority = 'Düşük' | 'Orta' | 'Yüksek' | 'Acil'
 export type TaskLabel = 'Tasarım' | 'İçerik' | 'Geliştirme' | 'İnceleme'
 export type Subtask = { id: string; title: string; completed: boolean; assignee?: string; due?: string }
 export type TaskActivity = { id: string; action: string; actor: string; at: string }
+export type BoardCustomFieldType = 'Metin' | 'Sayı' | 'Tarih' | 'Onay kutusu' | 'Açılır liste'
+export type BoardCustomField = { id: string; name: string; type: BoardCustomFieldType; options?: string[]; showOnCard: boolean }
 export type Project = {
   id: string
   name: string
@@ -14,6 +16,7 @@ export type Project = {
   deadline: string
   status: ProjectStatus
   tasks: Task[]
+  customFields?: BoardCustomField[]
   updatedAt: string
 }
-export type Task = { id: string; title: string; description?: string; status: TaskStatus; assignee: string; due: string; priority?: TaskPriority; labels?: TaskLabel[]; subtasks?: Subtask[]; remindAt?: string; activity?: TaskActivity[] }
+export type Task = { id: string; title: string; description?: string; status: TaskStatus; assignee: string; due: string; priority?: TaskPriority; labels?: TaskLabel[]; subtasks?: Subtask[]; customFieldValues?: Record<string, string | number | boolean>; remindAt?: string; activity?: TaskActivity[] }
