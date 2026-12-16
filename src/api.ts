@@ -1,12 +1,14 @@
 import type { Project, Task, TaskActivity, TaskStatus } from './types'
 import { chooseConceptBranch, toggleConceptVote, type BrandMemory, type BrandMemoryInput, type ConceptBranch, type ConceptBranchDraft, type CreativeBriefInput, type CreativeDirection } from './creativeUtils'
 import type { FeedbackDraft, FeedbackEntry } from './feedbackUtils'
+import type { ReferenceDraft, ReferenceItem } from './referenceUtils'
 
 const KEY = 'piksel-studio-projects-v1'
 const BRIEF_KEY = 'piksel-studio-creative-briefs-v1'
 const BRANCH_KEY = 'piksel-studio-concept-branches-v1'
 const BRAND_MEMORY_KEY = 'piksel-studio-brand-memory-v1'
 const FEEDBACK_KEY = 'piksel-studio-feedback-v1'
+const REFERENCES_KEY = 'piksel-studio-references-v1'
 const wait = (ms = 320) => new Promise(resolve => setTimeout(resolve, ms))
 const day = (offset: number) => { const date = new Date(); date.setDate(date.getDate() + offset); return date.toISOString().slice(0, 10) }
 const taskActivity = (action: string): TaskActivity => { let actor = 'Ekip üyesi'; try { actor = JSON.parse(sessionStorage.getItem('piksel-studio-user') || '{}').name || actor } catch { /* Use a generic actor when no session profile is stored. */ } return { id: crypto.randomUUID(), action, actor, at: new Date().toISOString() } }
@@ -62,6 +64,10 @@ function readFeedback(): FeedbackEntry[] {
   try { const stored: unknown = JSON.parse(localStorage.getItem(FEEDBACK_KEY) || '[]'); return Array.isArray(stored) ? stored as FeedbackEntry[] : [] }
   catch { localStorage.removeItem(FEEDBACK_KEY); return [] }
 }
+function readReferences(): ReferenceItem[] {
+  try { const stored: unknown = JSON.parse(localStorage.getItem(REFERENCES_KEY) || '[]'); return Array.isArray(stored) ? stored as ReferenceItem[] : [] }
+  catch { localStorage.removeItem(REFERENCES_KEY); return [] }
+}
 
 // Mock REST API: asynchronous JSON operations with localStorage persistence.
 export const api = {
@@ -74,6 +80,14 @@ export const api = {
     return structuredClone(memory)
   },
   async getFeedback(projectId: string): Promise<FeedbackEntry[]> { await wait(160); return structuredClone(readFeedback().filter(item => item.projectId === projectId).sort((a, b) => b.createdAt.localeCompare(a.createdAt))) },
+  async getReferences(projectId: string): Promise<ReferenceItem[]> { await wait(160); return structuredClone(readReferences().filter(item => item.projectId === projectId).sort((a, b) => b.createdAt.localeCompare(a.createdAt))) },
+  async createReference(input: ReferenceDraft): Promise<ReferenceItem> {
+    await wait(240)
+    if (!read().some(project => project.id === input.projectId)) throw new Error('Proje bulunamadı.')
+    const item: ReferenceItem = { ...input, title: input.title.trim(), imageUrl: input.imageUrl.trim(), sourceUrl: input.sourceUrl.trim(), reason: input.reason.trim(), tags: input.tags.map(tag => tag.trim()).filter(Boolean), id: crypto.randomUUID(), createdAt: new Date().toISOString() }
+    localStorage.setItem(REFERENCES_KEY, JSON.stringify([item, ...readReferences()]))
+    return structuredClone(item)
+  },
   async createFeedback(input: FeedbackDraft): Promise<FeedbackEntry> {
     await wait(260)
     if (!read().some(project => project.id === input.projectId)) throw new Error('Proje bulunamadı.')
