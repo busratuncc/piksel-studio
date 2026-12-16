@@ -45,10 +45,10 @@ export const csvCell = (value: unknown) => {
 }
 
 export function buildTasksCsv(tasks: Task[], language: 'tr'|'en', assigneeNames: Record<string,string> = {}, customFieldNames: Record<string,string> = {}) {
-  const headers = language==='tr'?['Görev','Açıklama','Durum','Öncelik','Atanan kişi','Teslim tarihi','Etiketler','Alt adımlar','Alt adım planı','Özel alanlar','Kart kapağı','Bağlantı ekleri','Yorumlar']:['Task','Description','Status','Priority','Assignee','Due date','Labels','Checklist','Checklist plan','Custom fields','Card cover','Attachments','Comments']
+  const headers = language==='tr'?['Görev','Açıklama','Durum','Öncelik','Atanan kişi','Başlangıç tarihi','Teslim tarihi','Etiketler','Alt adımlar','Alt adım planı','Özel alanlar','Kart kapağı','Bağlantı ekleri','Yorumlar']:['Task','Description','Status','Priority','Assignee','Start date','Due date','Labels','Checklist','Checklist plan','Custom fields','Card cover','Attachments','Comments']
   const rows = tasks.map(task=>[
     task.title,task.description??'',task.status,language==='tr'?(task.priority??'Orta'):englishPriority(task.priority),
-    assigneeNames[task.assignee]??task.assignee,task.due,(task.labels??[]).map(label=>language==='tr'?label:englishLabel(label)).join(', '),
+    assigneeNames[task.assignee]??task.assignee,task.startDate??'',task.due,(task.labels??[]).map(label=>language==='tr'?label:englishLabel(label)).join(', '),
     `${task.subtasks?.filter(item=>item.completed).length??0}/${task.subtasks?.length??0}`,
     (task.subtasks??[]).map(item=>`${item.completed?'✓':'○'} ${item.title}${item.assignee?` · ${assigneeNames[item.assignee]??item.assignee}`:''}${item.due?` · ${item.due}`:''}`).join(' | '),
     Object.entries(task.customFieldValues??{}).filter(([id])=>customFieldNames[id]).map(([id,value])=>`${customFieldNames[id]}: ${String(value)}`).join(' | '),

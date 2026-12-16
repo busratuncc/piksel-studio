@@ -296,6 +296,7 @@ export const api = {
   },
   async createTask(projectId: string, input: Omit<Task, 'id'>): Promise<Project> {
     await wait(350)
+    if (input.startDate && input.startDate > input.due) throw new Error('Başlangıç tarihi teslim tarihinden sonra olamaz.')
     const projects = read(); const project = projects.find(item => item.id === projectId)
     if (!project) throw new Error('Proje bulunamadı.')
     project.tasks.push(completeChecklistOnDone(project, { ...input, id: crypto.randomUUID(), activity: [...(input.activity??[]), taskActivity('Görev oluşturuldu')] }))
@@ -306,6 +307,11 @@ export const api = {
     await wait(300)
     const projects = read(); const project = projects.find(item => item.id === projectId)
     if (!project) throw new Error('Proje bulunamadı.')
+    const currentTask = project.tasks.find(task => task.id === taskId)
+    if (!currentTask) throw new Error('Görev bulunamadı.')
+    const startDate = input.startDate === undefined ? currentTask.startDate : input.startDate
+    const due = input.due ?? currentTask.due
+    if (startDate && startDate > due) throw new Error('Başlangıç tarihi teslim tarihinden sonra olamaz.')
     project.tasks = project.tasks.map(task => task.id === taskId ? completeChecklistOnDone(project, { ...task, ...input, activity: [...(task.activity??[]), taskActivity(input.remindAt!==task.remindAt?'Hatırlatıcı güncellendi':'Görev güncellendi')] }) : task)
     applyDuePriorityAutomation(project)
     project.updatedAt = new Date().toISOString(); write(projects); return structuredClone(project)
