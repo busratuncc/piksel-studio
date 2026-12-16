@@ -40,6 +40,7 @@ export type ConceptBranch = {
   votes: string[]
   selected: boolean
   decisionNote: string
+  decidedAt?: string
   createdAt: string
 }
 
@@ -99,5 +100,6 @@ export function toggleConceptVote(votes: string[], memberId: string): string[] {
 export function chooseConceptBranch(branches: ConceptBranch[], branchId: string, rationale: string): ConceptBranch[] {
   if (rationale.trim().length < 8) throw new Error('Karar notu en az 8 karakter olmalı.')
   if (!branches.some(branch => branch.id === branchId)) throw new Error('Seçilen fikir kolu bulunamadı.')
-  return branches.map(branch => ({ ...branch, selected: branch.id === branchId, decisionNote: branch.id === branchId ? rationale.trim() : '' }))
+  const decidedAt = new Date().toISOString()
+  return branches.map(branch => ({ ...branch, selected: branch.id === branchId, decisionNote: branch.id === branchId ? rationale.trim() : '', decidedAt: branch.id === branchId ? decidedAt : undefined }))
 }
