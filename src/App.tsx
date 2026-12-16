@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { Activity, AlarmClock, ArrowLeft, ArrowRight, ArrowUpRight, BarChart3, Bell, CalendarDays, Check, CheckCircle2, ChevronDown, CircleHelp, Clock3, Command, FileText, FolderKanban, Image, LayoutDashboard, Lightbulb, LoaderCircle, LogOut, Menu, MessageSquareQuote, MoreHorizontal, Pencil, Plus, Search, Settings2, Sparkles, Trash2, Users, X } from 'lucide-react'
+import { Activity, AlarmClock, ArrowLeft, ArrowRight, ArrowUpRight, BarChart3, Bell, CalendarDays, Check, CheckCircle2, ChevronDown, CircleHelp, Clock3, Command, FileText, FolderKanban, Image, LayoutDashboard, Lightbulb, LoaderCircle, LogOut, Menu, MessageSquareQuote, MoreHorizontal, Palette, Pencil, Plus, Search, Settings2, Sparkles, Trash2, Users, X } from 'lucide-react'
 import { api } from './api'
 import type { Project, ProjectStatus, TaskPriority, TaskStatus } from './types'
 import { ForgotPasswordPage, LoginPage, OtpPage, ProjectBoard, RegisterPage, ReportsPage, TeamPage } from './extraPages'
@@ -11,6 +11,7 @@ const IdeaStudio = lazy(() => import('./ideaStudio').then(module => ({ default: 
 const FeedbackStudio = lazy(() => import('./feedbackStudio').then(module => ({ default: module.FeedbackStudio })))
 const ReferenceBoard = lazy(() => import('./referenceBoard').then(module => ({ default: module.ReferenceBoard })))
 const HandoffStudio = lazy(() => import('./handoffStudio').then(module => ({ default: module.HandoffStudio })))
+const ColorLab = lazy(() => import('./colorLab').then(module => ({ default: module.ColorLab })))
 
 type Toast = { type: 'success' | 'error'; message: string }
 const fmt = (date: string) => new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'short' }).format(new Date(`${date}T00:00:00`))
@@ -94,6 +95,7 @@ function App() {
           <NavLink to="/feedback-studio" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}><MessageSquareQuote size={18} /><span>{t('nav.feedback')}</span></NavLink>
           <NavLink to="/reference-board" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}><Image size={18} /><span>{t('nav.references')}</span></NavLink>
           <NavLink to="/handoff" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}><FileText size={18} /><span>{t('nav.handoff')}</span></NavLink>
+          <NavLink to="/color-lab" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}><Palette size={18} /><span>{t('nav.colorLab')}</span></NavLink>
         </nav>
         <div className="nav-label projects-label"><span>{t('nav.recent')}</span><Link to="/projects/new" aria-label={t('projects.new')}><Plus size={15} /></Link></div>
         <nav className="project-nav">{projects.slice(0, 4).map((p, i) => <Link key={p.id} to={`/projects/${p.id}`} className="project-nav-link"><span className={`project-dot ${p.color}`} />{p.name}<span className="project-nav-num">0{i + 1}</span></Link>)}</nav>
@@ -105,7 +107,7 @@ function App() {
         </div>
       </aside>
       <main className="main-area">
-        <header ref={topbarRef} className="topbar"><button className="mobile-menu icon-button" aria-label="Menüyü aç" onClick={() => setMobileNav(true)}><Menu size={20} /></button><div className="breadcrumb"><span>{t('nav.workspace')}</span><span className="crumb-slash">/</span><b>{location.pathname === '/' ? t('nav.overview') : location.pathname === '/team' ? t('nav.team') : location.pathname === '/reports' ? t('nav.reports') : location.pathname === '/calendar' ? t('nav.calendar') : location.pathname === '/idea-studio' ? t('nav.ideaStudio') : location.pathname === '/feedback-studio' ? t('nav.feedback') : location.pathname === '/reference-board' ? t('nav.references') : location.pathname === '/handoff' ? t('nav.handoff') : location.pathname.includes('/board') ? t('dashboard.taskBoard') : location.pathname.includes('/new') ? t('projects.new') : location.pathname.includes('/projects/') ? t('projects.title') : t('projects.title')}</b></div><div className="top-actions"><button className="search-button" onClick={() => setSearchOpen(true)}><Search size={16} /><span>{t('common.search')}</span><kbd>⌘ K</kbd></button><button className="icon-button notification-button" aria-label={t('notifications.title')} aria-expanded={notificationsOpen} onClick={() => setNotificationsOpen(value => !value)}><Bell size={18} /><NotificationBadge projects={projects} userEmail={currentUser.email}/></button><PreferenceControls/><span className="top-avatar" title={currentUser.name}>{currentUser.initials}</span><button className="logout-button" onClick={signOut}><LogOut size={15}/><span>{t('nav.logout')}</span></button></div>{notificationsOpen&&<NotificationCenter projects={projects} userEmail={currentUser.email} onClose={()=>setNotificationsOpen(false)} onRead={()=>setNotificationRevision(value=>value+1)}/>}</header>
+        <header ref={topbarRef} className="topbar"><button className="mobile-menu icon-button" aria-label="Menüyü aç" onClick={() => setMobileNav(true)}><Menu size={20} /></button><div className="breadcrumb"><span>{t('nav.workspace')}</span><span className="crumb-slash">/</span><b>{location.pathname === '/' ? t('nav.overview') : location.pathname === '/team' ? t('nav.team') : location.pathname === '/reports' ? t('nav.reports') : location.pathname === '/calendar' ? t('nav.calendar') : location.pathname === '/idea-studio' ? t('nav.ideaStudio') : location.pathname === '/feedback-studio' ? t('nav.feedback') : location.pathname === '/reference-board' ? t('nav.references') : location.pathname === '/handoff' ? t('nav.handoff') : location.pathname === '/color-lab' ? t('nav.colorLab') : location.pathname.includes('/board') ? t('dashboard.taskBoard') : location.pathname.includes('/new') ? t('projects.new') : location.pathname.includes('/projects/') ? t('projects.title') : t('projects.title')}</b></div><div className="top-actions"><button className="search-button" onClick={() => setSearchOpen(true)}><Search size={16} /><span>{t('common.search')}</span><kbd>⌘ K</kbd></button><button className="icon-button notification-button" aria-label={t('notifications.title')} aria-expanded={notificationsOpen} onClick={() => setNotificationsOpen(value => !value)}><Bell size={18} /><NotificationBadge projects={projects} userEmail={currentUser.email}/></button><PreferenceControls/><span className="top-avatar" title={currentUser.name}>{currentUser.initials}</span><button className="logout-button" onClick={signOut}><LogOut size={15}/><span>{t('nav.logout')}</span></button></div>{notificationsOpen&&<NotificationCenter projects={projects} userEmail={currentUser.email} onClose={()=>setNotificationsOpen(false)} onRead={()=>setNotificationRevision(value=>value+1)}/>}</header>
         {loading ? <div className="loading-screen"><LoaderCircle className="spin" size={25} /><span>Alan hazırlanıyor...</span></div> : <Suspense fallback={<div className="loading-screen"><LoaderCircle className="spin" size={25} /><span>Yaratıcı alan açılıyor...</span></div>}><Routes>
           <Route path="/" element={<Dashboard projects={projects} userName={currentUser.name} />} />
           <Route path="/projects" element={<ProjectsPage projects={projects} />} />
@@ -119,6 +121,7 @@ function App() {
           <Route path="/feedback-studio" element={<FeedbackStudio projects={projects} userInitials={currentUser.initials} notify={notify} onTasksChanged={refresh} />} />
           <Route path="/reference-board" element={<ReferenceBoard projects={projects} notify={notify} />} />
           <Route path="/handoff" element={<HandoffStudio projects={projects} />} />
+          <Route path="/color-lab" element={<ColorLab projects={projects} notify={notify} />} />
           <Route path="*" element={<NotFound />} />
         </Routes></Suspense>}
       </main>
