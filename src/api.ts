@@ -350,11 +350,27 @@ export const api = {
     project.updatedAt = new Date().toISOString(); write(projects)
     return { project: structuredClone(project), watchers: [...task.watchers], isWatching }
   },
-  async moveTask(projectId: string, taskId: string, status: TaskStatus): Promise<Project> {
+  async moveTask(projectId: string, taskId: string, status: TaskStatus, beforeTaskId?: string): Promise<Project> {
     await wait(220)
     const projects = read(); const project = projects.find(item => item.id === projectId)
     if (!project) throw new Error('Proje bulunamadı.')
-    project.tasks = project.tasks.map(task => task.id === taskId ? completeChecklistOnDone(project, { ...task, status, activity: [...(task.activity??[]), taskActivity(`Durum “${status}” olarak değiştirildi`)] }) : task)
+    const task = project.tasks.find(item => item.id === taskId)
+    if (!task) throw new Error('Görev bulunamadı.')
+    if (beforeTaskId === taskId) return structuredClone(project)
+    const target = beforeTaskId ? project.tasks.find(item => item.id === beforeTaskId) : undefined
+    if (beforeTaskId && (!target || target.status !== status)) throw new Error('Hedef görev bulunamadı.')
+    const changedColumn = task.status !== status
+    const updatedTask = completeChecklistOnDone(project, { ...task, status, activity: [...(task.activity??[]), taskActivity(changedColumn ? `Durum “${status}” olarak değiştirildi` : 'Kart sırası güncellendi')] })
+    const reordered = project.tasks.filter(item => item.id !== taskId)
+    let insertAt: number
+    if (beforeTaskId) insertAt = reordered.findIndex(item => item.id === beforeTaskId)
+    else {
+      let lastInColumn = -1
+      reordered.forEach((item,index) => { if (item.status === status) lastInColumn = index })
+      insertAt = lastInColumn + 1
+    }
+    reordered.splice(insertAt, 0, updatedTask)
+    project.tasks = reordered
     applyDuePriorityAutomation(project)
     project.updatedAt = new Date().toISOString(); write(projects); return structuredClone(project)
   },

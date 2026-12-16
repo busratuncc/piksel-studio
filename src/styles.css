@@ -194,3 +194,5 @@
 @media(max-width:480px){.task-watch-panel{align-items:flex-start}.task-watch-panel>div{align-items:flex-start}.task-watch-panel>button{font-size:6px;padding:0 6px}}
 
 .kanban-date-range{color:#91948a;font-size:7px}.task-modal input[type=date]#task-start{margin-bottom:9px}
+
+.kanban-card.drop-before{box-shadow:0 -2px 0 #9aaa72}.kanban-card.drop-before.dragging{box-shadow:none}

@@ -1,7 +1,7 @@
 import type { Task, TaskLabel, TaskPriority, TaskStatus } from './types'
 
 export type DueState = 'overdue' | 'today' | 'soon' | 'upcoming'
-export type TaskSortMode = 'priority' | 'due' | 'title'
+export type TaskSortMode = 'manual' | 'priority' | 'due' | 'title'
 export type TaskFilters = {
   query: string
   priority: 'all' | TaskPriority
@@ -25,7 +25,7 @@ const priorities: TaskPriority[] = ['Acil','Yüksek','Orta','Düşük']
 
 export function filterAndSortTasks(tasks: Task[], filters: TaskFilters, today = localDateKey(new Date())) {
   const query = filters.query.trim().toLocaleLowerCase(filters.language==='tr'?'tr-TR':'en-US')
-  return tasks.filter(task => {
+  const filtered = tasks.filter(task => {
     const content = `${task.title} ${task.description??''} ${task.assignee} ${(task.labels??[]).join(' ')}`.toLocaleLowerCase(filters.language==='tr'?'tr-TR':'en-US')
     return content.includes(query)
       && (filters.priority==='all'||(task.priority??'Orta')===filters.priority)
@@ -33,7 +33,9 @@ export function filterAndSortTasks(tasks: Task[], filters: TaskFilters, today = 
       && (filters.assignee==='all'||task.assignee===filters.assignee)
       && (filters.due==='all'||(task.status!=='Tamamlandı'&&taskDueState(task.due,today)===filters.due))
       && (filters.status==='all'||task.status===filters.status)
-  }).sort((a,b)=>filters.sort==='due'?a.due.localeCompare(b.due):filters.sort==='title'?a.title.localeCompare(b.title,filters.language==='tr'?'tr':'en'):priorities.indexOf(a.priority??'Orta')-priorities.indexOf(b.priority??'Orta'))
+  })
+  if(filters.sort==='manual') return filtered
+  return filtered.sort((a,b)=>filters.sort==='due'?a.due.localeCompare(b.due):filters.sort==='title'?a.title.localeCompare(b.title,filters.language==='tr'?'tr':'en'):priorities.indexOf(a.priority??'Orta')-priorities.indexOf(b.priority??'Orta'))
 }
 
 const englishPriority = (priority?: TaskPriority) => priority==='Acil'?'Urgent':priority==='Yüksek'?'High':priority==='Orta'?'Medium':'Low'
