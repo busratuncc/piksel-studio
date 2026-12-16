@@ -3,6 +3,7 @@ import { chooseConceptBranch, toggleConceptVote, type BrandMemory, type BrandMem
 import type { FeedbackDraft, FeedbackEntry } from './feedbackUtils'
 import type { ReferenceDraft, ReferenceItem } from './referenceUtils'
 import { createStarterQualityChecks, validateQualityCheck, validateQualityEvidence, type QualityCheck, type QualityCheckDraft } from './qaUtils'
+import { isReviewTransitionAllowed, validateReviewDecision, validateReviewRound, type ReviewActivity, type ReviewRound, type ReviewRoundDraft, type ReviewStatus } from './reviewUtils'
 
 const KEY = 'piksel-studio-projects-v1'
 const BRIEF_KEY = 'piksel-studio-creative-briefs-v1'
@@ -11,6 +12,7 @@ const BRAND_MEMORY_KEY = 'piksel-studio-brand-memory-v1'
 const FEEDBACK_KEY = 'piksel-studio-feedback-v1'
 const REFERENCES_KEY = 'piksel-studio-references-v1'
 const QUALITY_KEY = 'piksel-studio-quality-checks-v1'
+const REVIEW_KEY = 'piksel-studio-review-rounds-v1'
 const wait = (ms = 320) => new Promise(resolve => setTimeout(resolve, ms))
 const day = (offset: number) => { const date = new Date(); date.setDate(date.getDate() + offset); return date.toISOString().slice(0, 10) }
 const taskActivity = (action: string): TaskActivity => { let actor = 'Ekip üyesi'; try { actor = JSON.parse(sessionStorage.getItem('piksel-studio-user') || '{}').name || actor } catch { /* Use a generic actor when no session profile is stored. */ } return { id: crypto.randomUUID(), action, actor, at: new Date().toISOString() } }
@@ -74,9 +76,42 @@ function readQualityChecks(): QualityCheck[] {
   try { const stored: unknown = JSON.parse(localStorage.getItem(QUALITY_KEY) || '[]'); return Array.isArray(stored) ? stored as QualityCheck[] : [] }
   catch { localStorage.removeItem(QUALITY_KEY); return [] }
 }
+function readReviewRounds(): ReviewRound[] {
+  try { const stored: unknown = JSON.parse(localStorage.getItem(REVIEW_KEY) || '[]'); return Array.isArray(stored) ? stored as ReviewRound[] : [] }
+  catch { localStorage.removeItem(REVIEW_KEY); return [] }
+}
 
 // Mock REST API: asynchronous JSON operations with localStorage persistence.
 export const api = {
+  async getReviewRounds(projectId: string): Promise<ReviewRound[]> {
+    await wait(150)
+    return structuredClone(readReviewRounds().filter(round => round.projectId === projectId).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)))
+  },
+  async createReviewRound(input: ReviewRoundDraft): Promise<ReviewRound[]> {
+    await wait(220)
+    const error = validateReviewRound(input)
+    if (error) throw new Error(error)
+    if (!read().some(project => project.id === input.projectId)) throw new Error('Proje bulunamadı.')
+    const now = new Date().toISOString()
+    const round: ReviewRound = { ...input, title: input.title.trim(), deliverableUrl: input.deliverableUrl.trim(), id: crypto.randomUUID(), status: 'Taslak', note: '', createdAt: now, updatedAt: now, activity: [{ id: crypto.randomUUID(), from: null, to: 'Taslak', note: '', at: now }] }
+    const next = [round, ...readReviewRounds()]
+    localStorage.setItem(REVIEW_KEY, JSON.stringify(next))
+    return structuredClone(next.filter(item => item.projectId === input.projectId).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)))
+  },
+  async transitionReviewRound(projectId: string, roundId: string, status: ReviewStatus, note: string): Promise<ReviewRound[]> {
+    await wait(180)
+    const rounds = readReviewRounds()
+    const current = rounds.find(round => round.projectId === projectId && round.id === roundId)
+    if (!current) throw new Error('İnceleme turu bulunamadı.')
+    const validation = validateReviewDecision(status, note, current.deliverableUrl)
+    if (validation) throw new Error(validation)
+    if (!isReviewTransitionAllowed(current.status, status)) throw new Error('Bu durum değişikliği bu aşamada yapılamaz.')
+    const now = new Date().toISOString()
+    const activity: ReviewActivity = { id: crypto.randomUUID(), from: current.status, to: status, note: note.trim(), at: now }
+    const next = rounds.map(round => round.id === roundId ? { ...round, status, note: note.trim(), updatedAt: now, activity: [...round.activity, activity] } : round)
+    localStorage.setItem(REVIEW_KEY, JSON.stringify(next))
+    return structuredClone(next.filter(item => item.projectId === projectId).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)))
+  },
   async getQualityChecks(projectId: string): Promise<QualityCheck[]> {
     await wait(140)
     const all = readQualityChecks()
