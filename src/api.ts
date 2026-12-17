@@ -1,4 +1,4 @@
-import type { Project, Task, TaskActivity, TaskComment, TaskStatus } from './types'
+import type { Project, Subtask, Task, TaskActivity, TaskComment, TaskStatus } from './types'
 import { chooseConceptBranch, toggleConceptVote, type BrandMemory, type BrandMemoryInput, type ConceptBranch, type ConceptBranchDraft, type CreativeBriefInput, type CreativeDirection } from './creativeUtils'
 import type { FeedbackDraft, FeedbackEntry } from './feedbackUtils'
 import type { ReferenceDraft, ReferenceItem } from './referenceUtils'
@@ -324,6 +324,22 @@ export const api = {
     const due = input.due ?? currentTask.due
     if (startDate && startDate > due) throw new Error('Başlangıç tarihi teslim tarihinden sonra olamaz.')
     project.tasks = project.tasks.map(task => task.id === taskId ? completeChecklistOnDone(project, { ...task, ...input, activity: [...(task.activity??[]), taskActivity(input.remindAt!==task.remindAt?'Hatırlatıcı güncellendi':'Görev güncellendi')] }) : task)
+    applyDuePriorityAutomation(project)
+    project.updatedAt = new Date().toISOString(); write(projects); return structuredClone(project)
+  },
+  async updateTaskAndConvertSubtasks(projectId: string, taskId: string, input: Omit<Task, 'id'>, convertedItems: Subtask[]): Promise<Project> {
+    await wait(280)
+    if (!convertedItems.length || convertedItems.length > 8) throw new Error('Dönüştürülecek adım sayısı geçersiz.')
+    const projects = read(); const project = projects.find(item => item.id === projectId)
+    if (!project) throw new Error('Proje bulunamadı.')
+    const currentTask = project.tasks.find(task => task.id === taskId)
+    if (!currentTask) throw new Error('Görev bulunamadı.')
+    const ids = convertedItems.map(item => item.id)
+    if (new Set(ids).size !== ids.length || ids.some(id => !currentTask.subtasks?.some(item => item.id === id) || input.subtasks?.some(item => item.id === id))) throw new Error('Dönüştürülecek adımlar artık bu kartta bulunmuyor.')
+    const startDate = input.startDate
+    if (startDate && startDate > input.due) throw new Error('Başlangıç tarihi teslim tarihinden sonra olamaz.')
+    project.tasks = project.tasks.map(task => task.id === taskId ? completeChecklistOnDone(project, { ...task, ...input, activity: [...(task.activity ?? []), taskActivity('Görev güncellendi'), ...convertedItems.map(() => taskActivity('Kontrol listesi adımı karta dönüştürüldü'))] }) : task)
+    project.tasks.push(...convertedItems.map(item => ({ id: crypto.randomUUID(), title: item.title, status: 'Yapılacak' as const, assignee: item.assignee ?? input.assignee, due: item.due ?? input.due, priority: 'Orta' as const, labels: [], subtasks: [], cover: 'none' as const, activity: [taskActivity('Kontrol listesi adımından oluşturuldu')] })))
     applyDuePriorityAutomation(project)
     project.updatedAt = new Date().toISOString(); write(projects); return structuredClone(project)
   },
