@@ -1,7 +1,7 @@
 import type { Task, TaskLabel, TaskPriority, TaskStatus } from './types'
 
 export type DueState = 'overdue' | 'today' | 'soon' | 'upcoming'
-export type TaskSortMode = 'manual' | 'priority' | 'due' | 'title'
+export type TaskSortMode = 'manual' | 'priority' | 'due' | 'title' | 'votes'
 export type TaskFilters = {
   query: string
   priority: 'all' | TaskPriority
@@ -35,7 +35,7 @@ export function filterAndSortTasks(tasks: Task[], filters: TaskFilters, today = 
       && (filters.status==='all'||task.status===filters.status)
   })
   if(filters.sort==='manual') return filtered
-  return filtered.sort((a,b)=>filters.sort==='due'?a.due.localeCompare(b.due):filters.sort==='title'?a.title.localeCompare(b.title,filters.language==='tr'?'tr':'en'):priorities.indexOf(a.priority??'Orta')-priorities.indexOf(b.priority??'Orta'))
+  return filtered.sort((a,b)=>filters.sort==='due'?a.due.localeCompare(b.due):filters.sort==='title'?a.title.localeCompare(b.title,filters.language==='tr'?'tr':'en'):filters.sort==='votes'?(b.votes?.length??0)-(a.votes?.length??0):priorities.indexOf(a.priority??'Orta')-priorities.indexOf(b.priority??'Orta'))
 }
 
 const englishPriority = (priority?: TaskPriority) => priority==='Acil'?'Urgent':priority==='Yüksek'?'High':priority==='Orta'?'Medium':'Low'

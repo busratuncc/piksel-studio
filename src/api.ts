@@ -402,6 +402,22 @@ export const api = {
     project.updatedAt = new Date().toISOString(); write(projects)
     return { project: structuredClone(project), watchers: [...task.watchers], isWatching }
   },
+  async toggleTaskVote(projectId: string, taskId: string, voterEmail: string): Promise<{ project: Project; hasVoted: boolean; votes: number }> {
+    await wait(160)
+    const identity = voterEmail.trim().toLowerCase()
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identity)) throw new Error('Oy vermek için geçerli bir hesap gerekli.')
+    const projects = read(); const project = projects.find(item => item.id === projectId)
+    if (!project) throw new Error('Proje bulunamadı.')
+    const task = project.tasks.find(item => item.id === taskId)
+    if (!task) throw new Error('Görev bulunamadı.')
+    const voters = new Set((task.votes ?? []).map(email => email.toLowerCase()))
+    const hasVoted = !voters.has(identity)
+    if (hasVoted) voters.add(identity); else voters.delete(identity)
+    task.votes = [...voters]
+    task.activity = [...(task.activity ?? []), taskActivity(hasVoted ? 'Karta oy verildi' : 'Kart oyu geri alındı')]
+    project.updatedAt = new Date().toISOString(); write(projects)
+    return { project: structuredClone(project), hasVoted, votes: task.votes.length }
+  },
   async moveTask(projectId: string, taskId: string, status: TaskStatus, beforeTaskId?: string): Promise<Project> {
     await wait(220)
     const projects = read(); const project = projects.find(item => item.id === projectId)

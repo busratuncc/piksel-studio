@@ -28,4 +28,4 @@ export type Project = {
   taskTemplates?: TaskTemplate[]
   updatedAt: string
 }
-export type Task = { id: string; title: string; description?: string; status: TaskStatus; assignee: string; due: string; startDate?: string; archivedAt?: string; priority?: TaskPriority; labels?: TaskLabel[]; subtasks?: Subtask[]; dependsOn?: string[]; customFieldValues?: Record<string, string | number | boolean>; cover?: TaskCover; attachments?: TaskAttachment[]; comments?: TaskComment[]; watchers?: string[]; remindAt?: string; activity?: TaskActivity[] }
+export type Task = { id: string; title: string; description?: string; status: TaskStatus; assignee: string; due: string; startDate?: string; archivedAt?: string; priority?: TaskPriority; labels?: TaskLabel[]; subtasks?: Subtask[]; dependsOn?: string[]; votes?: string[]; customFieldValues?: Record<string, string | number | boolean>; cover?: TaskCover; attachments?: TaskAttachment[]; comments?: TaskComment[]; watchers?: string[]; remindAt?: string; activity?: TaskActivity[] }
