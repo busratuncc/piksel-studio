@@ -8,9 +8,10 @@ export type BoardCustomFieldType = 'Metin' | 'Sayı' | 'Tarih' | 'Onay kutusu' |
 export type BoardCustomField = { id: string; name: string; type: BoardCustomFieldType; options?: string[]; showOnCard: boolean }
 export type BoardAutomationSettings = { elevateDuePriority: boolean; daysBeforeDue: 1 | 2 | 3 | 5; completeChecklistOnDone: boolean }
 export type TaskCover = 'none' | 'sage' | 'terracotta' | 'ocean' | 'orchid' | 'midnight'
+export type TaskRecurrence = 'weekly' | 'biweekly' | 'monthly'
 export type TaskAttachment = { id: string; title: string; url: string; addedAt: string }
 export type TaskComment = { id: string; text: string; author: string; authorEmail?: string; mentions?: string[]; createdAt: string }
-export type TaskTemplate = { id: string; name: string; title: string; description?: string; assignee: string; priority?: TaskPriority; labels: TaskLabel[]; subtasks: Array<Pick<Subtask, 'title'|'assignee'>>; customFieldValues?: Record<string, string | number | boolean>; cover?: TaskCover }
+export type TaskTemplate = { id: string; name: string; title: string; description?: string; assignee: string; priority?: TaskPriority; labels: TaskLabel[]; subtasks: Array<Pick<Subtask, 'title'|'assignee'>>; customFieldValues?: Record<string, string | number | boolean>; cover?: TaskCover; recurrence?: TaskRecurrence }
 export type Project = {
   id: string
   name: string
@@ -28,4 +29,4 @@ export type Project = {
   taskTemplates?: TaskTemplate[]
   updatedAt: string
 }
-export type Task = { id: string; title: string; description?: string; status: TaskStatus; assignee: string; due: string; startDate?: string; archivedAt?: string; priority?: TaskPriority; labels?: TaskLabel[]; subtasks?: Subtask[]; dependsOn?: string[]; votes?: string[]; customFieldValues?: Record<string, string | number | boolean>; cover?: TaskCover; attachments?: TaskAttachment[]; comments?: TaskComment[]; watchers?: string[]; remindAt?: string; activity?: TaskActivity[] }
+export type Task = { id: string; title: string; description?: string; status: TaskStatus; assignee: string; due: string; startDate?: string; archivedAt?: string; priority?: TaskPriority; labels?: TaskLabel[]; subtasks?: Subtask[]; dependsOn?: string[]; votes?: string[]; recurrence?: TaskRecurrence; recurrenceSeriesId?: string; customFieldValues?: Record<string, string | number | boolean>; cover?: TaskCover; attachments?: TaskAttachment[]; comments?: TaskComment[]; watchers?: string[]; remindAt?: string; activity?: TaskActivity[] }

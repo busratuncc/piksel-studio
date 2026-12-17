@@ -1,4 +1,4 @@
-import type { Project, Subtask, Task, TaskActivity, TaskComment, TaskStatus } from './types'
+import type { Project, Subtask, Task, TaskActivity, TaskComment, TaskRecurrence, TaskStatus } from './types'
 import { chooseConceptBranch, toggleConceptVote, type BrandMemory, type BrandMemoryInput, type ConceptBranch, type ConceptBranchDraft, type CreativeBriefInput, type CreativeDirection } from './creativeUtils'
 import type { FeedbackDraft, FeedbackEntry } from './feedbackUtils'
 import type { ReferenceDraft, ReferenceItem } from './referenceUtils'
@@ -88,6 +88,38 @@ function assertTaskDependencies(project: Project, taskId: string | undefined, de
     const pending = dependencies.filter(id => project.tasks.find(task => task.id === id)?.status !== 'Tamamlandı')
     if (pending.length) throw new Error(`Bu görev tamamlanmadan önce ${pending.length} ön koşul görevin bitmesi gerekiyor.`)
   }
+}
+function nextRecurringDate(anchor: string, recurrence: TaskRecurrence) {
+  const [year, month, dayOfMonth] = anchor.split('-').map(Number)
+  const date = new Date(year, month - 1, dayOfMonth, 12)
+  if (recurrence === 'weekly') date.setDate(date.getDate() + 7)
+  else if (recurrence === 'biweekly') date.setDate(date.getDate() + 14)
+  else {
+    date.setDate(1); date.setMonth(date.getMonth() + 1)
+    const lastDay = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate()
+    date.setDate(Math.min(dayOfMonth, lastDay))
+  }
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+}
+function scheduleRecurringFollowUp(project: Project, previous: Task, completed: Task) {
+  if (previous.status === 'Tamamlandı' || completed.status !== 'Tamamlandı' || !completed.recurrence) return false
+  const seriesId = completed.recurrenceSeriesId ?? previous.recurrenceSeriesId ?? previous.id
+  const completedWithSeries = { ...completed, recurrenceSeriesId: seriesId }
+  project.tasks = project.tasks.map(task => task.id === completed.id ? completedWithSeries : task)
+  const hasFutureInstance = [...project.tasks, ...(project.archivedTasks ?? [])].some(task => task.id !== completed.id && task.recurrenceSeriesId === seriesId && task.due > completed.due)
+  if (hasFutureInstance) return false
+  const today = new Date(); const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
+  const nextDue = nextRecurringDate(completed.due < todayKey ? todayKey : completed.due, completed.recurrence)
+  const reminderTime = completed.remindAt?.split('T')[1]
+  project.tasks.push({
+    id: crypto.randomUUID(), title: completed.title, description: completed.description, status: 'Yapılacak', assignee: completed.assignee, due: nextDue,
+    priority: completed.priority, labels: [...(completed.labels ?? [])], subtasks: (completed.subtasks ?? []).map(item => ({ ...item, id: crypto.randomUUID(), completed: false, due: undefined })),
+    recurrence: completed.recurrence, recurrenceSeriesId: seriesId, customFieldValues: completed.customFieldValues ? { ...completed.customFieldValues } : undefined, cover: completed.cover,
+    attachments: (completed.attachments ?? []).map(item => ({ ...item, id: crypto.randomUUID(), addedAt: new Date().toISOString() })),
+    remindAt: reminderTime ? `${nextDue}T${reminderTime}` : undefined,
+    activity: [taskActivity('Tekrarlayan görevden yeni dönem oluşturuldu')],
+  })
+  return true
 }
 
 export type SavedCreativeBrief = CreativeBriefInput & CreativeDirection & { id: string; createdAt: string; brandMemory?: BrandMemoryInput }
@@ -310,7 +342,9 @@ export const api = {
     const current = project.tasks.find(task => task.id === taskId)
     if (!current) throw new Error('Görev bulunamadı.')
     assertTaskDependencies(project, taskId, current.dependsOn, status)
-    project.tasks = project.tasks.map(task => task.id === taskId ? completeChecklistOnDone(project, { ...task, status }) : task)
+    const updated = completeChecklistOnDone(project, { ...current, status })
+    project.tasks = project.tasks.map(task => task.id === taskId ? updated : task)
+    scheduleRecurringFollowUp(project, current, updated)
     applyDuePriorityAutomation(project)
     project.updatedAt = new Date().toISOString(); write(projects); return structuredClone(project)
   },
@@ -346,7 +380,9 @@ export const api = {
     const startDate = input.startDate === undefined ? currentTask.startDate : input.startDate
     const due = input.due ?? currentTask.due
     if (startDate && startDate > due) throw new Error('Başlangıç tarihi teslim tarihinden sonra olamaz.')
-    project.tasks = project.tasks.map(task => task.id === taskId ? completeChecklistOnDone(project, { ...task, ...input, activity: [...(task.activity??[]), taskActivity(input.remindAt!==task.remindAt?'Hatırlatıcı güncellendi':'Görev güncellendi')] }) : task)
+    const updated = completeChecklistOnDone(project, { ...currentTask, ...input, activity: [...(currentTask.activity??[]), taskActivity(input.remindAt!==currentTask.remindAt?'Hatırlatıcı güncellendi':'Görev güncellendi')] })
+    project.tasks = project.tasks.map(task => task.id === taskId ? updated : task)
+    scheduleRecurringFollowUp(project, currentTask, updated)
     applyDuePriorityAutomation(project)
     project.updatedAt = new Date().toISOString(); write(projects); return structuredClone(project)
   },
@@ -362,7 +398,9 @@ export const api = {
     if (new Set(ids).size !== ids.length || ids.some(id => !currentTask.subtasks?.some(item => item.id === id) || input.subtasks?.some(item => item.id === id))) throw new Error('Dönüştürülecek adımlar artık bu kartta bulunmuyor.')
     const startDate = input.startDate
     if (startDate && startDate > input.due) throw new Error('Başlangıç tarihi teslim tarihinden sonra olamaz.')
-    project.tasks = project.tasks.map(task => task.id === taskId ? completeChecklistOnDone(project, { ...task, ...input, activity: [...(task.activity ?? []), taskActivity('Görev güncellendi'), ...convertedItems.map(() => taskActivity('Kontrol listesi adımı karta dönüştürüldü'))] }) : task)
+    const updated = completeChecklistOnDone(project, { ...currentTask, ...input, activity: [...(currentTask.activity ?? []), taskActivity('Görev güncellendi'), ...convertedItems.map(() => taskActivity('Kontrol listesi adımı karta dönüştürüldü'))] })
+    project.tasks = project.tasks.map(task => task.id === taskId ? updated : task)
+    scheduleRecurringFollowUp(project, currentTask, updated)
     project.tasks.push(...convertedItems.map(item => ({ id: crypto.randomUUID(), title: item.title, status: 'Yapılacak' as const, assignee: item.assignee ?? input.assignee, due: item.due ?? input.due, priority: 'Orta' as const, labels: [], subtasks: [], cover: 'none' as const, activity: [taskActivity('Kontrol listesi adımından oluşturuldu')] })))
     applyDuePriorityAutomation(project)
     project.updatedAt = new Date().toISOString(); write(projects); return structuredClone(project)
@@ -440,6 +478,7 @@ export const api = {
     }
     reordered.splice(insertAt, 0, updatedTask)
     project.tasks = reordered
+    if (changedColumn) scheduleRecurringFollowUp(project, task, updatedTask)
     applyDuePriorityAutomation(project)
     project.updatedAt = new Date().toISOString(); write(projects); return structuredClone(project)
   },
@@ -458,6 +497,7 @@ export const api = {
       if (blockers.length) throw new Error(`Önce seçili olmayan “${blockers[0].title}” ön koşul görevini tamamla.`)
     }
     project.tasks = project.tasks.map(task => ids.includes(task.id) ? completeChecklistOnDone(project, { ...task, status, activity: [...(task.activity ?? []), taskActivity(`Toplu işlem: Durum “${status}” olarak değiştirildi`)] }) : task)
+    if (status === 'Tamamlandı') for (const previous of selected) scheduleRecurringFollowUp(project, previous, project.tasks.find(task => task.id === previous.id)!)
     applyDuePriorityAutomation(project)
     project.updatedAt = new Date().toISOString(); write(projects); return structuredClone(project)
   },
