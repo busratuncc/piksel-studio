@@ -4,7 +4,13 @@ import { Activity, AlarmClock, ArrowLeft, ArrowRight, ArrowUpRight, BarChart3, B
 import { api } from './api'
 import type { Project, ProjectStatus, TaskPriority, TaskStatus } from './types'
 import type { ReviewRound } from './reviewUtils'
-import { ForgotPasswordPage, LoginPage, OtpPage, ProjectBoard, RegisterPage, ReportsPage, TeamPage } from './extraPages'
+const ForgotPasswordPage = lazy(() => import('./extraPages').then(module => ({ default: module.ForgotPasswordPage })))
+const LoginPage = lazy(() => import('./extraPages').then(module => ({ default: module.LoginPage })))
+const OtpPage = lazy(() => import('./extraPages').then(module => ({ default: module.OtpPage })))
+const ProjectBoard = lazy(() => import('./extraPages').then(module => ({ default: module.ProjectBoard })))
+const RegisterPage = lazy(() => import('./extraPages').then(module => ({ default: module.RegisterPage })))
+const ReportsPage = lazy(() => import('./extraPages').then(module => ({ default: module.ReportsPage })))
+const TeamPage = lazy(() => import('./extraPages').then(module => ({ default: module.TeamPage })))
 import { authenticate, createAccount, persistSession, resetAccountPassword, type SessionUser, type SignupDraft } from './auth'
 import { PreferenceControls, usePreferences } from './preferences'
 
@@ -74,13 +80,13 @@ function App() {
     window.addEventListener('keydown', keydown); return () => window.removeEventListener('keydown', keydown)
   }, [])
   const signOut = () => { sessionStorage.removeItem('piksel-studio-session'); sessionStorage.removeItem('piksel-studio-user'); setAuthenticated(false); navigate('/login') }
-  if (!authenticated) return <Routes>
+  if (!authenticated) return <Suspense fallback={<div className="loading-screen"><LoaderCircle className="spin" size={25}/><span>Stüdyo açılıyor...</span></div>}><Routes>
     <Route path="/login" element={<LoginPage onLogin={async (email, password) => { const user = await authenticate(email, password); if (!user) return false; persistSession(user); setCurrentUser(user); setAuthenticated(true); navigate('/'); return true }} />} />
     <Route path="/register" element={<RegisterPage onContinue={draft => { setPendingSignup(draft); navigate('/verify-sms') }} />} />
     <Route path="/verify-sms" element={pendingSignup ? <OtpPage phone={pendingSignup.phone} onVerify={async () => { const user = await createAccount(pendingSignup); persistSession(user); setCurrentUser(user); setPendingSignup(null); setAuthenticated(true); navigate('/') }} /> : <Navigate to="/register" replace />} />
     <Route path="/forgot-password" element={<ForgotPasswordPage onReset={resetAccountPassword} />} />
     <Route path="*" element={<Navigate to="/login" replace />} />
-  </Routes>
+  </Routes></Suspense>
   if (location.pathname === '/login') return <Navigate to="/" replace />
   return <>
     <div className="app-shell">
