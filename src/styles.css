@@ -239,3 +239,4 @@
 
 .login-form-wrap.login-auth-card{width:min(620px,100%);padding:23px 25px 20px;border-radius:8px}.login-auth-card .auth-mode-switch{margin:0 auto 22px}.login-auth-card .login-mobile-brand{margin-bottom:24px}[data-theme=dark] .login-auth-card{border-color:#383b32}
 @media(max-width:760px){.login-form-wrap.login-auth-card{padding:18px 15px 16px}}
+.login-password-toggle{display:grid;place-items:center;flex:0 0 auto;border:0;border-radius:4px;background:transparent;color:#96978f;padding:4px;cursor:pointer}.login-password-toggle:hover{color:#5f7040;background:#f1f3e9}.login-password-toggle:focus-visible{outline:2px solid #9db540;outline-offset:1px}[data-theme=dark] .login-password-toggle:hover{color:#d5e4a5;background:#343a2b}
