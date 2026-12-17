@@ -443,6 +443,24 @@ export const api = {
     applyDuePriorityAutomation(project)
     project.updatedAt = new Date().toISOString(); write(projects); return structuredClone(project)
   },
+  async moveTasks(projectId: string, taskIds: string[], status: TaskStatus): Promise<Project> {
+    await wait(240)
+    const ids = [...new Set(taskIds)]
+    if (!ids.length || ids.length > 100 || ids.length !== taskIds.length) throw new Error('Toplu taşıma için seçilen görevler geçersiz.')
+    const projects = read(); const project = projects.find(item => item.id === projectId)
+    if (!project) throw new Error('Proje bulunamadı.')
+    const selected = project.tasks.filter(task => ids.includes(task.id))
+    if (selected.length !== ids.length) throw new Error('Seçilen görevlerden bazıları artık panoda yok. Pano yenilenip tekrar denensin.')
+    for (const task of selected) assertTaskDependencies(project, task.id, task.dependsOn)
+    if (status === 'Tamamlandı') {
+      const selectedIds = new Set(ids)
+      const blockers = selected.flatMap(task => (task.dependsOn ?? []).map(id => project.tasks.find(item => item.id === id)).filter((dependency): dependency is Task => Boolean(dependency && dependency.status !== 'Tamamlandı' && !selectedIds.has(dependency.id))))
+      if (blockers.length) throw new Error(`Önce seçili olmayan “${blockers[0].title}” ön koşul görevini tamamla.`)
+    }
+    project.tasks = project.tasks.map(task => ids.includes(task.id) ? completeChecklistOnDone(project, { ...task, status, activity: [...(task.activity ?? []), taskActivity(`Toplu işlem: Durum “${status}” olarak değiştirildi`)] }) : task)
+    applyDuePriorityAutomation(project)
+    project.updatedAt = new Date().toISOString(); write(projects); return structuredClone(project)
+  },
   async deleteTask(projectId: string, taskId: string): Promise<Project> {
     await wait(320)
     const projects = read(); const project = projects.find(item => item.id === projectId)
