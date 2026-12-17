@@ -9,7 +9,7 @@ export type BoardCustomField = { id: string; name: string; type: BoardCustomFiel
 export type BoardAutomationSettings = { elevateDuePriority: boolean; daysBeforeDue: 1 | 2 | 3 | 5; completeChecklistOnDone: boolean }
 export type TaskCover = 'none' | 'sage' | 'terracotta' | 'ocean' | 'orchid' | 'midnight'
 export type TaskAttachment = { id: string; title: string; url: string; addedAt: string }
-export type TaskComment = { id: string; text: string; author: string; createdAt: string }
+export type TaskComment = { id: string; text: string; author: string; authorEmail?: string; mentions?: string[]; createdAt: string }
 export type Project = {
   id: string
   name: string

@@ -47,3 +47,6 @@ export function persistSession(user: SessionUser) {
   sessionStorage.setItem('piksel-studio-session', user.email)
   sessionStorage.setItem('piksel-studio-user', JSON.stringify(user))
 }
+export function getRegisteredUsers(): SessionUser[] {
+  return readAccounts().map(account => sessionUser(`${account.firstName} ${account.lastName}`, account.email))
+}
