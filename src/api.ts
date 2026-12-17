@@ -72,6 +72,23 @@ function completeChecklistOnDone(project: Project, task: Task): Task {
   if (!project.automationSettings?.completeChecklistOnDone || task.status !== 'Tamamlandı' || !(task.subtasks ?? []).some(item => !item.completed)) return task
   return { ...task, subtasks: task.subtasks?.map(item => ({ ...item, completed: true })), activity: [...(task.activity ?? []), taskActivity('Otomasyon: Görev tamamlandığında tüm alt adımlar kapatıldı')] }
 }
+function assertTaskDependencies(project: Project, taskId: string | undefined, dependencies: string[] = [], status?: TaskStatus) {
+  if (new Set(dependencies).size !== dependencies.length || dependencies.some(id => id === taskId || !project.tasks.some(task => task.id === id))) throw new Error('Bağlı görevler artık geçerli değil. Pano yenilenip tekrar denensin.')
+  if (taskId) {
+    const reaches = (fromId: string, targetId: string, visited = new Set<string>()): boolean => {
+      if (fromId === targetId) return true
+      if (visited.has(fromId)) return false
+      visited.add(fromId)
+      const item = project.tasks.find(task => task.id === fromId)
+      return (item?.dependsOn ?? []).some(id => reaches(id, targetId, visited))
+    }
+    if (dependencies.some(id => reaches(id, taskId))) throw new Error('Görev bağımlılıklarında döngü oluşturulamaz.')
+  }
+  if (status === 'Tamamlandı') {
+    const pending = dependencies.filter(id => project.tasks.find(task => task.id === id)?.status !== 'Tamamlandı')
+    if (pending.length) throw new Error(`Bu görev tamamlanmadan önce ${pending.length} ön koşul görevin bitmesi gerekiyor.`)
+  }
+}
 
 export type SavedCreativeBrief = CreativeBriefInput & CreativeDirection & { id: string; createdAt: string; brandMemory?: BrandMemoryInput }
 function readBriefs(): SavedCreativeBrief[] {
@@ -290,6 +307,9 @@ export const api = {
     await wait(280)
     const projects = read(); const project = projects.find(item => item.id === projectId)
     if (!project) throw new Error('Proje bulunamadı.')
+    const current = project.tasks.find(task => task.id === taskId)
+    if (!current) throw new Error('Görev bulunamadı.')
+    assertTaskDependencies(project, taskId, current.dependsOn, status)
     project.tasks = project.tasks.map(task => task.id === taskId ? completeChecklistOnDone(project, { ...task, status }) : task)
     applyDuePriorityAutomation(project)
     project.updatedAt = new Date().toISOString(); write(projects); return structuredClone(project)
@@ -299,6 +319,7 @@ export const api = {
     if (input.startDate && input.startDate > input.due) throw new Error('Başlangıç tarihi teslim tarihinden sonra olamaz.')
     const projects = read(); const project = projects.find(item => item.id === projectId)
     if (!project) throw new Error('Proje bulunamadı.')
+    assertTaskDependencies(project, undefined, input.dependsOn, input.status)
     project.tasks.push(completeChecklistOnDone(project, { ...input, id: crypto.randomUUID(), activity: [...(input.activity??[]), taskActivity('Görev oluşturuldu')] }))
     applyDuePriorityAutomation(project)
     project.updatedAt = new Date().toISOString(); write(projects); return structuredClone(project)
@@ -310,6 +331,7 @@ export const api = {
     if (inputs.some(input => input.startDate && input.startDate > input.due)) throw new Error('Başlangıç tarihi teslim tarihinden sonra olamaz.')
     const projects = read(); const project = projects.find(item => item.id === projectId)
     if (!project) throw new Error('Proje bulunamadı.')
+    for (const input of inputs) assertTaskDependencies(project, undefined, input.dependsOn, input.status)
     project.tasks.push(...inputs.map(input => completeChecklistOnDone(project, { ...input, title: input.title.trim(), id: crypto.randomUUID(), activity: [...(input.activity ?? []), taskActivity('Görev oluşturuldu')] })))
     applyDuePriorityAutomation(project)
     project.updatedAt = new Date().toISOString(); write(projects); return structuredClone(project)
@@ -320,6 +342,7 @@ export const api = {
     if (!project) throw new Error('Proje bulunamadı.')
     const currentTask = project.tasks.find(task => task.id === taskId)
     if (!currentTask) throw new Error('Görev bulunamadı.')
+    assertTaskDependencies(project, taskId, input.dependsOn ?? currentTask.dependsOn, input.status ?? currentTask.status)
     const startDate = input.startDate === undefined ? currentTask.startDate : input.startDate
     const due = input.due ?? currentTask.due
     if (startDate && startDate > due) throw new Error('Başlangıç tarihi teslim tarihinden sonra olamaz.')
@@ -334,6 +357,7 @@ export const api = {
     if (!project) throw new Error('Proje bulunamadı.')
     const currentTask = project.tasks.find(task => task.id === taskId)
     if (!currentTask) throw new Error('Görev bulunamadı.')
+    assertTaskDependencies(project, taskId, input.dependsOn, input.status)
     const ids = convertedItems.map(item => item.id)
     if (new Set(ids).size !== ids.length || ids.some(id => !currentTask.subtasks?.some(item => item.id === id) || input.subtasks?.some(item => item.id === id))) throw new Error('Dönüştürülecek adımlar artık bu kartta bulunmuyor.')
     const startDate = input.startDate
@@ -384,6 +408,7 @@ export const api = {
     if (!project) throw new Error('Proje bulunamadı.')
     const task = project.tasks.find(item => item.id === taskId)
     if (!task) throw new Error('Görev bulunamadı.')
+    assertTaskDependencies(project, taskId, task.dependsOn, status)
     if (beforeTaskId === taskId) return structuredClone(project)
     const target = beforeTaskId ? project.tasks.find(item => item.id === beforeTaskId) : undefined
     if (beforeTaskId && (!target || target.status !== status)) throw new Error('Hedef görev bulunamadı.')
@@ -406,7 +431,7 @@ export const api = {
     await wait(320)
     const projects = read(); const project = projects.find(item => item.id === projectId)
     if (!project) throw new Error('Proje bulunamadı.')
-    project.tasks = project.tasks.filter(task => task.id !== taskId)
+    project.tasks = project.tasks.filter(task => task.id !== taskId).map(task => task.dependsOn?.includes(taskId) ? { ...task, dependsOn: task.dependsOn.filter(id => id !== taskId) } : task)
     project.updatedAt = new Date().toISOString(); write(projects); return structuredClone(project)
   },
   async archiveTask(projectId: string, taskId: string): Promise<Project> {
@@ -416,6 +441,7 @@ export const api = {
     const taskIndex = project.tasks.findIndex(task => task.id === taskId)
     if (taskIndex < 0) throw new Error('Görev bulunamadı.')
     const [task] = project.tasks.splice(taskIndex, 1)
+    project.tasks = project.tasks.map(item => item.dependsOn?.includes(taskId) ? { ...item, dependsOn: item.dependsOn.filter(id => id !== taskId) } : item)
     project.archivedTasks = [...(project.archivedTasks ?? []), { ...task, archivedAt: new Date().toISOString(), activity: [...(task.activity ?? []), taskActivity('Görev arşivlendi')] }]
     project.updatedAt = new Date().toISOString(); write(projects); return structuredClone(project)
   },
