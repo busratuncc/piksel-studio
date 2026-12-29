@@ -1,4 +1,4 @@
-import type { Project, Subtask, Task, TaskActivity, TaskComment, TaskRecurrence, TaskStatus } from './types'
+import type { Project, ProjectCharter, Subtask, Task, TaskActivity, TaskComment, TaskRecurrence, TaskStatus } from './types'
 import { chooseConceptBranch, toggleConceptVote, type BrandMemory, type BrandMemoryInput, type ConceptBranch, type ConceptBranchDraft, type CreativeBriefInput, type CreativeDirection } from './creativeUtils'
 import type { FeedbackDraft, FeedbackEntry } from './feedbackUtils'
 import type { ReferenceDraft, ReferenceItem } from './referenceUtils'
@@ -13,6 +13,7 @@ const FEEDBACK_KEY = 'piksel-studio-feedback-v1'
 const REFERENCES_KEY = 'piksel-studio-references-v1'
 const QUALITY_KEY = 'piksel-studio-quality-checks-v1'
 const REVIEW_KEY = 'piksel-studio-review-rounds-v1'
+const CHARTER_KEY = 'piksel-studio-project-charters-v1'
 const wait = (ms = 320) => new Promise(resolve => setTimeout(resolve, ms))
 const day = (offset: number) => { const date = new Date(); date.setDate(date.getDate() + offset); return date.toISOString().slice(0, 10) }
 const taskActivity = (action: string): TaskActivity => { let actor = 'Ekip üyesi'; try { actor = JSON.parse(sessionStorage.getItem('piksel-studio-user') || '{}').name || actor } catch { /* Use a generic actor when no session profile is stored. */ } return { id: crypto.randomUUID(), action, actor, at: new Date().toISOString() } }
@@ -151,9 +152,28 @@ function readReviewRounds(): ReviewRound[] {
   try { const stored: unknown = JSON.parse(localStorage.getItem(REVIEW_KEY) || '[]'); return Array.isArray(stored) ? stored as ReviewRound[] : [] }
   catch { localStorage.removeItem(REVIEW_KEY); return [] }
 }
+function readCharters(): ProjectCharter[] {
+  try { const stored: unknown = JSON.parse(localStorage.getItem(CHARTER_KEY) || '[]'); return Array.isArray(stored) ? stored as ProjectCharter[] : [] }
+  catch { localStorage.removeItem(CHARTER_KEY); return [] }
+}
 
 // Mock REST API: asynchronous JSON operations with localStorage persistence.
 export const api = {
+  async getProjectCharter(projectId: string): Promise<ProjectCharter | undefined> {
+    await wait(140)
+    if (!read().some(project => project.id === projectId)) throw new Error('Proje bulunamadı.')
+    return structuredClone(readCharters().find(item => item.projectId === projectId))
+  },
+  async saveProjectCharter(input: Omit<ProjectCharter, 'updatedAt'>): Promise<ProjectCharter> {
+    await wait(220)
+    if (!read().some(project => project.id === input.projectId)) throw new Error('Proje bulunamadı.')
+    if (input.objective.trim().length < 12) throw new Error('Proje hedefi en az 12 karakter olmalı.')
+    if (input.audience.trim().length < 3) throw new Error('Hedef kitleyi biraz daha açık yaz.')
+    if (input.successMeasure.trim().length < 5) throw new Error('Başarı ölçütünü ekle.')
+    const charter: ProjectCharter = { ...input, objective: input.objective.trim(), audience: input.audience.trim(), successMeasure: input.successMeasure.trim(), deliverables: input.deliverables.trim(), constraints: input.constraints.trim(), decisionMaker: input.decisionMaker.trim(), updatedAt: new Date().toISOString() }
+    localStorage.setItem(CHARTER_KEY, JSON.stringify([charter, ...readCharters().filter(item => item.projectId !== input.projectId)]))
+    return structuredClone(charter)
+  },
   async getReviewRounds(projectId: string): Promise<ReviewRound[]> {
     await wait(150)
     return structuredClone(readReviewRounds().filter(round => round.projectId === projectId).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)))
