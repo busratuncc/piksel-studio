@@ -7,12 +7,14 @@ import type { ReviewRound } from './reviewUtils'
 const ForgotPasswordPage = lazy(() => import('./extraPages').then(module => ({ default: module.ForgotPasswordPage })))
 const LoginPage = lazy(() => import('./extraPages').then(module => ({ default: module.LoginPage })))
 const OtpPage = lazy(() => import('./extraPages').then(module => ({ default: module.OtpPage })))
+const EmailLoginOtpPage = lazy(() => import('./extraPages').then(module => ({ default: module.EmailLoginOtpPage })))
 const ProjectBoard = lazy(() => import('./extraPages').then(module => ({ default: module.ProjectBoard })))
 const RegisterPage = lazy(() => import('./extraPages').then(module => ({ default: module.RegisterPage })))
 const ReportsPage = lazy(() => import('./extraPages').then(module => ({ default: module.ReportsPage })))
 const TeamPage = lazy(() => import('./extraPages').then(module => ({ default: module.TeamPage })))
 import { authenticate, createAccount, persistSession, resetAccountPassword, type SessionUser, type SignupDraft } from './auth'
 import { PreferenceControls, usePreferences } from './preferences'
+import { requestLoginCode } from './emailOtp'
 
 const IdeaStudio = lazy(() => import('./ideaStudio').then(module => ({ default: module.IdeaStudio })))
 const FeedbackStudio = lazy(() => import('./feedbackStudio').then(module => ({ default: module.FeedbackStudio })))
@@ -37,6 +39,7 @@ function App() {
   const [authenticated, setAuthenticated] = useState(() => Boolean(sessionStorage.getItem('piksel-studio-session')))
   const [currentUser, setCurrentUser] = useState<SessionUser>(() => { try { return JSON.parse(sessionStorage.getItem('piksel-studio-user') || '{"name":"Ece Aksoy","email":"ece@piksel.studio","initials":"EA"}') as SessionUser } catch { return { name: 'Ece Aksoy', email: 'ece@piksel.studio', initials: 'EA' } } })
   const [pendingSignup, setPendingSignup] = useState<SignupDraft | null>(null)
+  const [pendingLogin, setPendingLogin] = useState<SessionUser | null>(null)
   const [projects, setProjects] = useState<Project[]>([])
   const [loading, setLoading] = useState(true)
   const [toast, setToast] = useState<Toast | null>(null)
@@ -81,7 +84,8 @@ function App() {
   }, [])
   const signOut = () => { sessionStorage.removeItem('piksel-studio-session'); sessionStorage.removeItem('piksel-studio-user'); setAuthenticated(false); navigate('/login') }
   if (!authenticated) return <Suspense fallback={<div className="loading-screen"><LoaderCircle className="spin" size={25}/><span>Stüdyo açılıyor...</span></div>}><Routes>
-    <Route path="/login" element={<LoginPage onLogin={async (email, password) => { const user = await authenticate(email, password); if (!user) return false; persistSession(user); setCurrentUser(user); setAuthenticated(true); navigate('/'); return true }} />} />
+    <Route path="/login" element={<LoginPage onLogin={async (email, password) => { const user = await authenticate(email, password); if (!user) return false; await requestLoginCode(user.email); setPendingLogin(user); navigate('/verify-login-email'); return true }} />} />
+    <Route path="/verify-login-email" element={pendingLogin ? <EmailLoginOtpPage email={pendingLogin.email} onVerified={async () => { persistSession(pendingLogin); setCurrentUser(pendingLogin); setPendingLogin(null); setAuthenticated(true); navigate('/') }} /> : <Navigate to="/login" replace />} />
     <Route path="/register" element={<RegisterPage onContinue={draft => { setPendingSignup(draft); navigate('/verify-sms') }} />} />
     <Route path="/verify-sms" element={pendingSignup ? <OtpPage phone={pendingSignup.phone} onVerify={async () => { const user = await createAccount(pendingSignup); persistSession(user); setCurrentUser(user); setPendingSignup(null); setAuthenticated(true); navigate('/') }} /> : <Navigate to="/register" replace />} />
     <Route path="/forgot-password" element={<ForgotPasswordPage onReset={resetAccountPassword} />} />
