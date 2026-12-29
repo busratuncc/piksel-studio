@@ -6,6 +6,7 @@ import { createStarterQualityChecks, validateQualityCheck, validateQualityEviden
 import { isReviewTransitionAllowed, validateReviewDecision, validateReviewRound, type ReviewActivity, type ReviewRound, type ReviewRoundDraft, type ReviewStatus } from './reviewUtils'
 import { addDecisionActivity, getDecisionImpact } from './decisionImpact'
 import { validateProjectList } from './projectBackup'
+import { validateWorkspaceBackup, type WorkspaceBackup } from './workspaceBackup'
 
 const KEY = 'piksel-studio-projects-v1'
 const BRIEF_KEY = 'piksel-studio-creative-briefs-v1'
@@ -181,6 +182,31 @@ function readTeamCapacities(): TeamCapacity[] {
 
 // Mock REST API: asynchronous JSON operations with localStorage persistence.
 export const api = {
+  async getWorkspaceBackup(): Promise<WorkspaceBackup> {
+    await wait(180)
+    return {
+      app: 'Piksel Studio', formatVersion: 2, exportedAt: new Date().toISOString(),
+      data: {
+        projects: read(), creativeBriefs: readBriefs(), conceptBranches: readBranches(), brandMemory: readBrandMemory(),
+        feedback: readFeedback(), references: readReferences(), qualityChecks: readQualityChecks(), reviews: readReviewRounds(),
+        projectCharters: readCharters(), decisions: readDecisions(), retrospectives: readRetrospectives(), teamCapacities: readTeamCapacities(),
+      },
+    }
+  },
+  async restoreWorkspaceBackup(backup: WorkspaceBackup): Promise<Project[]> {
+    await wait(360)
+    const validated = validateWorkspaceBackup(backup)
+    const entries: Array<[string, unknown]> = [
+      [KEY, validated.data.projects], [BRIEF_KEY, validated.data.creativeBriefs], [BRANCH_KEY, validated.data.conceptBranches],
+      [BRAND_MEMORY_KEY, validated.data.brandMemory], [FEEDBACK_KEY, validated.data.feedback], [REFERENCES_KEY, validated.data.references],
+      [QUALITY_KEY, validated.data.qualityChecks], [REVIEW_KEY, validated.data.reviews], [CHARTER_KEY, validated.data.projectCharters],
+      [DECISION_KEY, validated.data.decisions], [RETROSPECTIVE_KEY, validated.data.retrospectives], [CAPACITY_KEY, validated.data.teamCapacities],
+    ]
+    const previous = entries.map(([key]) => [key, localStorage.getItem(key)] as const)
+    try { entries.forEach(([key, value]) => localStorage.setItem(key, JSON.stringify(value))) }
+    catch (error) { previous.forEach(([key, value]) => value === null ? localStorage.removeItem(key) : localStorage.setItem(key, value)); throw error }
+    return structuredClone(validated.data.projects)
+  },
   async replaceProjects(projects: Project[]): Promise<Project[]> {
     await wait(360)
     const validated = validateProjectList(projects)

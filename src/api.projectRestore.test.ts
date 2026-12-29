@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { api } from './api'
+import type { WorkspaceBackup } from './workspaceBackup'
 import type { Project } from './types'
 
 class RestoreStorage implements Storage {
@@ -31,5 +32,17 @@ describe('project restore API', () => {
     vi.stubGlobal('localStorage', storage)
     await expect(api.replaceProjects([{ ...project('bad'), name: '' }])).rejects.toThrow('Yedekte geçersiz veya eksik proje bilgileri var.')
     expect((await api.getProjects()).map(item => item.id)).toEqual(['keep'])
+  })
+
+  it('exports and restores non-project workspace collections without session data', async () => {
+    const storage = new RestoreStorage()
+    vi.stubGlobal('localStorage', storage)
+    const backup: WorkspaceBackup = { app: 'Piksel Studio', formatVersion: 2, exportedAt: '2027-01-10T10:00:00.000Z', data: { projects: [project('full')], creativeBriefs: [], conceptBranches: [], brandMemory: [{ projectId: 'full', voice: 'Calm' }], feedback: [], references: [], qualityChecks: [], reviews: [], projectCharters: [], decisions: [], retrospectives: [], teamCapacities: [{ initials: 'SK', weeklyHours: 30, updatedAt: '2027-01-10T10:00:00.000Z' }] } }
+    await api.restoreWorkspaceBackup(backup)
+    const restored = await api.getWorkspaceBackup()
+    expect(restored.data.projects.map(item => item.id)).toEqual(['full'])
+    expect(restored.data.brandMemory).toEqual(backup.data.brandMemory)
+    expect(restored.data.teamCapacities).toEqual(backup.data.teamCapacities)
+    expect(storage.getItem('piksel-studio-session')).toBeNull()
   })
 })
