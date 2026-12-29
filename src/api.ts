@@ -1,4 +1,4 @@
-import type { Project, ProjectCharter, ProjectDecision, ProjectDecisionKind, ProjectDecisionStatus, Subtask, Task, TaskActivity, TaskComment, TaskRecurrence, TaskStatus } from './types'
+import type { Project, ProjectCharter, ProjectDecision, ProjectDecisionKind, ProjectDecisionStatus, ProjectRetrospective, Subtask, Task, TaskActivity, TaskComment, TaskRecurrence, TaskStatus } from './types'
 import { chooseConceptBranch, toggleConceptVote, type BrandMemory, type BrandMemoryInput, type ConceptBranch, type ConceptBranchDraft, type CreativeBriefInput, type CreativeDirection } from './creativeUtils'
 import type { FeedbackDraft, FeedbackEntry } from './feedbackUtils'
 import type { ReferenceDraft, ReferenceItem } from './referenceUtils'
@@ -16,6 +16,7 @@ const QUALITY_KEY = 'piksel-studio-quality-checks-v1'
 const REVIEW_KEY = 'piksel-studio-review-rounds-v1'
 const CHARTER_KEY = 'piksel-studio-project-charters-v1'
 const DECISION_KEY = 'piksel-studio-project-decisions-v1'
+const RETROSPECTIVE_KEY = 'piksel-studio-project-retrospectives-v1'
 const wait = (ms = 320) => new Promise(resolve => setTimeout(resolve, ms))
 const day = (offset: number) => { const date = new Date(); date.setDate(date.getDate() + offset); return date.toISOString().slice(0, 10) }
 const taskActivity = (action: string): TaskActivity => { let actor = 'Ekip üyesi'; try { actor = JSON.parse(sessionStorage.getItem('piksel-studio-user') || '{}').name || actor } catch { /* Use a generic actor when no session profile is stored. */ } return { id: crypto.randomUUID(), action, actor, at: new Date().toISOString() } }
@@ -162,9 +163,31 @@ function readDecisions(): ProjectDecision[] {
   try { const stored: unknown = JSON.parse(localStorage.getItem(DECISION_KEY) || '[]'); return Array.isArray(stored) ? stored as ProjectDecision[] : [] }
   catch { localStorage.removeItem(DECISION_KEY); return [] }
 }
+function readRetrospectives(): ProjectRetrospective[] {
+  try { const stored: unknown = JSON.parse(localStorage.getItem(RETROSPECTIVE_KEY) || '[]'); return Array.isArray(stored) ? stored as ProjectRetrospective[] : [] }
+  catch { localStorage.removeItem(RETROSPECTIVE_KEY); return [] }
+}
 
 // Mock REST API: asynchronous JSON operations with localStorage persistence.
 export const api = {
+  async getProjectRetrospective(projectId: string): Promise<ProjectRetrospective | undefined> {
+    await wait(130)
+    if (!read().some(project => project.id === projectId)) throw new Error('Proje bulunamadı.')
+    return structuredClone(readRetrospectives().find(item => item.projectId === projectId))
+  },
+  async saveProjectRetrospective(input: Omit<ProjectRetrospective, 'updatedAt'>): Promise<ProjectRetrospective> {
+    await wait(220)
+    if (!read().some(project => project.id === input.projectId)) throw new Error('Proje bulunamadı.')
+    if (!Number.isInteger(input.outcomeRating) || input.outcomeRating < 1 || input.outcomeRating > 5) throw new Error('Sonuç puanı 1 ile 5 arasında olmalı.')
+    if (input.outcomeSummary.trim().length < 12) throw new Error('Sonucu en az 12 karakterle özetle.')
+    if (input.wins.trim().length < 5) throw new Error('İşe yarayan bir noktayı yaz.')
+    if (input.friction.trim().length < 5) throw new Error('Zorlanılan noktayı kısaca belirt.')
+    if (input.lesson.trim().length < 8) throw new Error('Sonraki projeye aktarılacak bir öğrenim ekle.')
+    if (input.nextExperiment.trim().length < 5) throw new Error('Bir sonraki denemeyi yaz.')
+    const retrospective: ProjectRetrospective = { ...input, outcomeSummary: input.outcomeSummary.trim(), wins: input.wins.trim(), friction: input.friction.trim(), lesson: input.lesson.trim(), nextExperiment: input.nextExperiment.trim(), updatedAt: new Date().toISOString() }
+    localStorage.setItem(RETROSPECTIVE_KEY, JSON.stringify([retrospective, ...readRetrospectives().filter(item => item.projectId !== input.projectId)]))
+    return structuredClone(retrospective)
+  },
   async getProjectDecisions(projectId: string): Promise<ProjectDecision[]> {
     await wait(130)
     if (!read().some(project => project.id === projectId)) throw new Error('Proje bulunamadı.')

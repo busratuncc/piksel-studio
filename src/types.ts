@@ -54,4 +54,14 @@ export type ProjectDecision = {
   createdAt: string
   updatedAt: string
 }
+export type ProjectRetrospective = {
+  projectId: string
+  outcomeRating: 1 | 2 | 3 | 4 | 5
+  outcomeSummary: string
+  wins: string
+  friction: string
+  lesson: string
+  nextExperiment: string
+  updatedAt: string
+}
 export type Task = { id: string; title: string; description?: string; status: TaskStatus; assignee: string; due: string; startDate?: string; archivedAt?: string; priority?: TaskPriority; labels?: TaskLabel[]; subtasks?: Subtask[]; dependsOn?: string[]; votes?: string[]; recurrence?: TaskRecurrence; recurrenceSeriesId?: string; customFieldValues?: Record<string, string | number | boolean>; cover?: TaskCover; attachments?: TaskAttachment[]; comments?: TaskComment[]; watchers?: string[]; remindAt?: string; activity?: TaskActivity[] }
