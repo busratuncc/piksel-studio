@@ -4,6 +4,7 @@ import type { FeedbackDraft, FeedbackEntry } from './feedbackUtils'
 import type { ReferenceDraft, ReferenceItem } from './referenceUtils'
 import { createStarterQualityChecks, validateQualityCheck, validateQualityEvidence, type QualityCheck, type QualityCheckDraft } from './qaUtils'
 import { isReviewTransitionAllowed, validateReviewDecision, validateReviewRound, type ReviewActivity, type ReviewRound, type ReviewRoundDraft, type ReviewStatus } from './reviewUtils'
+import { addDecisionActivity, getDecisionImpact } from './decisionImpact'
 
 const KEY = 'piksel-studio-projects-v1'
 const BRIEF_KEY = 'piksel-studio-creative-briefs-v1'
@@ -187,8 +188,20 @@ export const api = {
   async updateProjectDecisionStatus(projectId: string, decisionId: string, status: ProjectDecisionStatus): Promise<ProjectDecision[]> {
     await wait(150)
     const all = readDecisions()
-    if (!all.some(item => item.projectId === projectId && item.id === decisionId)) throw new Error('Karar kaydı bulunamadı.')
-    const next = all.map(item => item.projectId === projectId && item.id === decisionId ? { ...item, status, updatedAt: new Date().toISOString() } : item)
+    const current = all.find(item => item.projectId === projectId && item.id === decisionId)
+    if (!current) throw new Error('Karar kaydı bulunamadı.')
+    const projects = read()
+    const project = projects.find(item => item.id === projectId)
+    if (!project) throw new Error('Proje bulunamadı.')
+    const now = new Date().toISOString()
+    if (status === 'Kabul edildi' && current.status !== 'Kabul edildi') {
+      const impactTasks = getDecisionImpact(project, current.affectedTaskIds).map(item => item.task.id)
+      let actor = current.owner
+      try { actor = JSON.parse(sessionStorage.getItem('piksel-studio-user') || '{}').name || actor } catch { /* Keep the decision owner when there is no session profile. */ }
+      addDecisionActivity(project, impactTasks, current.title, actor, now)
+      write(projects)
+    }
+    const next = all.map(item => item.projectId === projectId && item.id === decisionId ? { ...item, status, updatedAt: now } : item)
     localStorage.setItem(DECISION_KEY, JSON.stringify(next))
     return structuredClone(next.filter(item => item.projectId === projectId).sort((a, b) => b.createdAt.localeCompare(a.createdAt)))
   },
