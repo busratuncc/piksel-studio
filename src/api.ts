@@ -1,4 +1,4 @@
-import type { Project, ProjectCharter, ProjectDecision, ProjectDecisionKind, ProjectDecisionStatus, ProjectRetrospective, Subtask, Task, TaskActivity, TaskComment, TaskRecurrence, TaskStatus } from './types'
+import type { Project, ProjectCharter, ProjectDecision, ProjectDecisionKind, ProjectDecisionStatus, ProjectRetrospective, StudioLearning, Subtask, Task, TaskActivity, TaskComment, TaskRecurrence, TaskStatus } from './types'
 import { chooseConceptBranch, toggleConceptVote, type BrandMemory, type BrandMemoryInput, type ConceptBranch, type ConceptBranchDraft, type CreativeBriefInput, type CreativeDirection } from './creativeUtils'
 import type { FeedbackDraft, FeedbackEntry } from './feedbackUtils'
 import type { ReferenceDraft, ReferenceItem } from './referenceUtils'
@@ -170,6 +170,15 @@ function readRetrospectives(): ProjectRetrospective[] {
 
 // Mock REST API: asynchronous JSON operations with localStorage persistence.
 export const api = {
+  async getStudioLearnings(): Promise<StudioLearning[]> {
+    await wait(160)
+    const projects = read()
+    const projectById = new Map(projects.map(project => [project.id, project]))
+    return structuredClone(readRetrospectives().flatMap(retrospective => {
+      const project = projectById.get(retrospective.projectId)
+      return project ? [{ projectId: project.id, projectName: project.name, client: project.client, category: project.category, color: project.color, updatedAt: retrospective.updatedAt, retrospective }] : []
+    }).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)))
+  },
   async getProjectRetrospective(projectId: string): Promise<ProjectRetrospective | undefined> {
     await wait(130)
     if (!read().some(project => project.id === projectId)) throw new Error('Proje bulunamadı.')

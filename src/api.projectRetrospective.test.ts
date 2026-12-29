@@ -19,6 +19,7 @@ describe('project retrospective API', () => {
     const input = { projectId: 'p-1', outcomeRating: 4 as const, outcomeSummary: 'Ambalaj ve kimlik sistemi teslim edildi, mağaza hatırlanırlığı yükseldi.', wins: 'Haftalık yön sunumları karar süresini kısalttı.', friction: 'Baskı teknikleri geç netleşti ve iki revizyon gerekti.', lesson: 'Üretim tekniklerini tasarım keşfinde doğrulamak gerekiyor.', nextExperiment: 'İlk hafta matbaa teknikleri oturumu planla.' }
     const saved = await api.saveProjectRetrospective(input)
     expect(await api.getProjectRetrospective('p-1')).toEqual(saved)
+    expect(await api.getStudioLearnings()).toEqual([expect.objectContaining({ projectId: 'p-1', projectName: 'Minoa Coffee', category: 'Marka kimliği', retrospective: saved })])
     await expect(api.saveProjectRetrospective({ ...input, outcomeRating: 6 as 4 })).rejects.toThrow('Sonuç puanı 1 ile 5 arasında olmalı.')
   })
 })
