@@ -7,5 +7,7 @@ dist/
 android/.gradle/
 android/**/build/
 android/local.properties
+android/keystore.properties
+android/upload-key.jks
 *.jks
 *.keystore
