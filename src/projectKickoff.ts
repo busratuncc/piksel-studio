@@ -49,9 +49,18 @@ const plans: Record<string, Array<{ title: string; description: string }>> = {
     { title: 'Son kalite kontrolünü yap ve teslim et', description: 'Kapsam, teknik kalite ve teslim dosyalarını son kez gözden geçir.' },
   ],
 }
+const phaseHours: Record<string, number[]> = {
+  'Marka kimliği': [2, 4, 3, 5, 8, 3],
+  'Dijital ürün': [4, 5, 6, 8, 10, 4],
+  'Web tasarımı': [4, 5, 7, 10, 6, 4],
+  'Kampanya': [3, 5, 6, 7, 4, 3],
+  'İllüstrasyon': [2, 3, 6, 5, 10, 2],
+  'Diğer': [3, 3, 4, 5, 3],
+}
 
 export function getProjectKickoffPlan(category: string) {
-  return plans[category] ?? plans['Diğer']
+  const key = plans[category] ? category : 'Diğer'
+  return plans[key].map((step, index) => ({ ...step, estimateHours: phaseHours[key][index] ?? 3 }))
 }
 
 export function buildProjectKickoffTasks(category: string, deadline: string, assignee: string): Array<Omit<Task, 'id'> & { id: string }> {
@@ -72,6 +81,7 @@ export function buildProjectKickoffTasks(category: string, deadline: string, ass
       status: 'Yapılacak',
       assignee,
       due: taskDue,
+      estimateHours: step.estimateHours,
       priority: 'Orta',
       labels: ['Tasarım'],
       subtasks: [],

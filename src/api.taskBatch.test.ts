@@ -19,10 +19,12 @@ describe('task batch dependencies', () => {
     const firstId = 'starter-first'
     const secondId = 'starter-second'
     const created = await api.createTasks('p-1', [
-      { id: firstId, title: 'İlk plan adımı', status: 'Yapılacak', assignee: 'EA', due: '2027-01-20', dependsOn: [] },
+      { id: firstId, title: 'İlk plan adımı', status: 'Yapılacak', assignee: 'EA', due: '2027-01-20', dependsOn: [], estimateHours: 2 },
       { id: secondId, title: 'İkinci plan adımı', status: 'Yapılacak', assignee: 'EA', due: '2027-01-28', dependsOn: [firstId] },
     ])
     expect(created.tasks.find(task => task.id === secondId)?.dependsOn).toEqual([firstId])
+    expect(created.tasks.find(task => task.id === firstId)?.estimateHours).toBe(2)
+    await expect(api.createTask('p-1', { title: 'Geçersiz süre tahmini', status: 'Yapılacak', assignee: 'EA', due: '2027-01-24', estimateHours: 0.1 })).rejects.toThrow('Süre tahmini 0,25 ile 999 saat arasında ve çeyrek saat katlarıyla olmalı.')
     await expect(api.createTasks('p-1', [
       { id: 'cycle-a', title: 'Çevrim A adımı', status: 'Yapılacak', assignee: 'EA', due: '2027-01-20', dependsOn: ['cycle-b'] },
       { id: 'cycle-b', title: 'Çevrim B adımı', status: 'Yapılacak', assignee: 'EA', due: '2027-01-21', dependsOn: ['cycle-a'] },

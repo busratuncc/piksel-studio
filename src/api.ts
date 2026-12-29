@@ -54,6 +54,9 @@ function read(): Project[] {
   return seed
 }
 function write(projects: Project[]) { localStorage.setItem(KEY, JSON.stringify(projects)) }
+function assertEstimateHours(value: number | undefined) {
+  if (value !== undefined && (!Number.isFinite(value) || value < 0.25 || value > 999 || Math.round(value * 4) !== value * 4)) throw new Error('Süre tahmini 0,25 ile 999 saat arasında ve çeyrek saat katlarıyla olmalı.')
+}
 const priorityRank: Record<NonNullable<Task['priority']>, number> = { Düşük: 0, Orta: 1, Yüksek: 2, Acil: 3 }
 function applyDuePriorityAutomation(project: Project, now = new Date()): boolean {
   const settings = project.automationSettings
@@ -117,7 +120,7 @@ function scheduleRecurringFollowUp(project: Project, previous: Task, completed: 
   const reminderTime = completed.remindAt?.split('T')[1]
   project.tasks.push({
     id: crypto.randomUUID(), title: completed.title, description: completed.description, status: 'Yapılacak', assignee: completed.assignee, due: nextDue,
-    priority: completed.priority, labels: [...(completed.labels ?? [])], subtasks: (completed.subtasks ?? []).map(item => ({ ...item, id: crypto.randomUUID(), completed: false, due: undefined })),
+    priority: completed.priority, estimateHours: completed.estimateHours, labels: [...(completed.labels ?? [])], subtasks: (completed.subtasks ?? []).map(item => ({ ...item, id: crypto.randomUUID(), completed: false, due: undefined })),
     recurrence: completed.recurrence, recurrenceSeriesId: seriesId, customFieldValues: completed.customFieldValues ? { ...completed.customFieldValues } : undefined, cover: completed.cover,
     attachments: (completed.attachments ?? []).map(item => ({ ...item, id: crypto.randomUUID(), addedAt: new Date().toISOString() })),
     remindAt: reminderTime ? `${nextDue}T${reminderTime}` : undefined,
@@ -449,6 +452,7 @@ export const api = {
   async createTask(projectId: string, input: Omit<Task, 'id'>): Promise<Project> {
     await wait(350)
     if (input.startDate && input.startDate > input.due) throw new Error('Başlangıç tarihi teslim tarihinden sonra olamaz.')
+    assertEstimateHours(input.estimateHours)
     const projects = read(); const project = projects.find(item => item.id === projectId)
     if (!project) throw new Error('Proje bulunamadı.')
     assertTaskDependencies(project, undefined, input.dependsOn, input.status)
@@ -461,6 +465,7 @@ export const api = {
     if (!inputs.length || inputs.length > 30) throw new Error('Bir seferde 1–30 görev eklenebilir.')
     if (inputs.some(input => input.title.trim().length < 3 || input.title.trim().length > 100)) throw new Error('Görev adları 3–100 karakter arasında olmalı.')
     if (inputs.some(input => input.startDate && input.startDate > input.due)) throw new Error('Başlangıç tarihi teslim tarihinden sonra olamaz.')
+    inputs.forEach(input => assertEstimateHours(input.estimateHours))
     const projects = read(); const project = projects.find(item => item.id === projectId)
     if (!project) throw new Error('Proje bulunamadı.')
     const prepared = inputs.map(input => ({ ...input, title: input.title.trim(), id: input.id ?? crypto.randomUUID() }))
@@ -474,6 +479,7 @@ export const api = {
   },
   async editTask(projectId: string, taskId: string, input: Partial<Omit<Task, 'id'>>): Promise<Project> {
     await wait(300)
+    assertEstimateHours(input.estimateHours)
     const projects = read(); const project = projects.find(item => item.id === projectId)
     if (!project) throw new Error('Proje bulunamadı.')
     const currentTask = project.tasks.find(task => task.id === taskId)

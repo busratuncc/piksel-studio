@@ -8,6 +8,7 @@ describe('project kickoff plans', () => {
     expect(plan[0].dependsOn).toEqual([])
     expect(plan[1].dependsOn).toEqual([plan[0].id])
     expect(plan[5].due).toBe('2027-01-28')
+    expect(plan.reduce((sum, task) => sum + (task.estimateHours ?? 0), 0)).toBe(25)
     expect(plan.every(task => task.assignee === 'EA' && task.due <= '2027-01-28')).toBe(true)
   })
 

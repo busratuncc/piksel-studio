@@ -34,11 +34,12 @@ describe('filterAndSortTasks',()=>{
 
 describe('buildTasksCsv',()=>{
   it('adds a UTF-8 BOM, translated headings, labels and checklist progress',()=>{
-    const csv=buildTasksCsv([{...tasks[0],subtasks:[{id:'s1',title:'Kontrol',completed:true},{id:'s2',title:'Sunum',completed:false}]}],'tr',{SK:'Selin Kaya'})
+    const csv=buildTasksCsv([{...tasks[0],estimateHours:3.5,subtasks:[{id:'s1',title:'Kontrol',completed:true},{id:'s2',title:'Sunum',completed:false}]}],'tr',{SK:'Selin Kaya'})
     expect(csv.startsWith('\uFEFF"Görev","Açıklama"')).toBe(true)
     expect(csv).toContain('"Selin Kaya"')
     expect(csv).toContain('"Tasarım"')
     expect(csv).toContain('"1/2"')
+    expect(csv).toContain('"3.5"')
   })
 
   it('quotes delimiters and neutralizes spreadsheet formulas',()=>{
