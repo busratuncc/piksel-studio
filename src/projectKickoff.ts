@@ -80,3 +80,13 @@ export function buildProjectKickoffTasks(category: string, deadline: string, ass
     }
   })
 }
+
+export function selectProjectKickoffTasks(tasks: Array<Omit<Task, 'id'> & { id: string }>, selectedTitles: string[]) {
+  const selected = new Set(selectedTitles)
+  let previousId: string | undefined
+  return tasks.filter(task => selected.has(task.title)).map(task => {
+    const selectedTask = { ...task, dependsOn: previousId ? [previousId] : [] }
+    previousId = task.id
+    return selectedTask
+  })
+}
