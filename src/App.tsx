@@ -145,7 +145,7 @@ function App() {
           <Route path="/playbook" element={<PlaybookPage />} />
           <Route path="/projects/:id" element={<ProjectDetail projects={projects} onTaskUpdated={async (name) => { await refresh(); notify(`“${name}” görevi güncellendi.`) }} onProjectUpdated={async name => { await refresh(); notify(`“${name}” projesi güncellendi.`) }} onProjectDeleted={async name => { await refresh(); notify(`“${name}” projesi silindi.`) }} notify={notify} />} />
           <Route path="/team" element={<TeamPage projects={projects} />} />
-          <Route path="/reports" element={<ReportsPage projects={projects} />} />
+          <Route path="/reports" element={<ReportsPage projects={projects} onProjectsImported={refresh} />} />
           <Route path="/idea-studio" element={<IdeaStudio projects={projects} userInitials={currentUser.initials} userEmail={currentUser.email} notify={notify} onTasksAdded={refresh} />} />
           <Route path="/feedback-studio" element={<FeedbackStudio projects={projects} userInitials={currentUser.initials} notify={notify} onTasksChanged={refresh} />} />
           <Route path="/reference-board" element={<ReferenceBoard projects={projects} notify={notify} />} />

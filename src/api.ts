@@ -5,6 +5,7 @@ import type { ReferenceDraft, ReferenceItem } from './referenceUtils'
 import { createStarterQualityChecks, validateQualityCheck, validateQualityEvidence, type QualityCheck, type QualityCheckDraft } from './qaUtils'
 import { isReviewTransitionAllowed, validateReviewDecision, validateReviewRound, type ReviewActivity, type ReviewRound, type ReviewRoundDraft, type ReviewStatus } from './reviewUtils'
 import { addDecisionActivity, getDecisionImpact } from './decisionImpact'
+import { validateProjectList } from './projectBackup'
 
 const KEY = 'piksel-studio-projects-v1'
 const BRIEF_KEY = 'piksel-studio-creative-briefs-v1'
@@ -180,6 +181,12 @@ function readTeamCapacities(): TeamCapacity[] {
 
 // Mock REST API: asynchronous JSON operations with localStorage persistence.
 export const api = {
+  async replaceProjects(projects: Project[]): Promise<Project[]> {
+    await wait(360)
+    const validated = validateProjectList(projects)
+    write(validated)
+    return structuredClone(validated)
+  },
   async getTeamCapacities(): Promise<TeamCapacity[]> {
     await wait(120)
     return structuredClone(readTeamCapacities())
