@@ -1,4 +1,4 @@
-import type { Project, ProjectCharter, ProjectDecision, ProjectDecisionKind, ProjectDecisionStatus, ProjectRetrospective, StudioLearning, Subtask, Task, TaskActivity, TaskComment, TaskRecurrence, TaskStatus } from './types'
+import type { Project, ProjectCharter, ProjectDecision, ProjectDecisionKind, ProjectDecisionStatus, ProjectRetrospective, StudioLearning, Subtask, Task, TaskActivity, TaskComment, TaskRecurrence, TaskStatus, TeamCapacity } from './types'
 import { chooseConceptBranch, toggleConceptVote, type BrandMemory, type BrandMemoryInput, type ConceptBranch, type ConceptBranchDraft, type CreativeBriefInput, type CreativeDirection } from './creativeUtils'
 import type { FeedbackDraft, FeedbackEntry } from './feedbackUtils'
 import type { ReferenceDraft, ReferenceItem } from './referenceUtils'
@@ -17,6 +17,7 @@ const REVIEW_KEY = 'piksel-studio-review-rounds-v1'
 const CHARTER_KEY = 'piksel-studio-project-charters-v1'
 const DECISION_KEY = 'piksel-studio-project-decisions-v1'
 const RETROSPECTIVE_KEY = 'piksel-studio-project-retrospectives-v1'
+const CAPACITY_KEY = 'piksel-studio-team-capacity-v1'
 const wait = (ms = 320) => new Promise(resolve => setTimeout(resolve, ms))
 const day = (offset: number) => { const date = new Date(); date.setDate(date.getDate() + offset); return date.toISOString().slice(0, 10) }
 const taskActivity = (action: string): TaskActivity => { let actor = 'Ekip üyesi'; try { actor = JSON.parse(sessionStorage.getItem('piksel-studio-user') || '{}').name || actor } catch { /* Use a generic actor when no session profile is stored. */ } return { id: crypto.randomUUID(), action, actor, at: new Date().toISOString() } }
@@ -170,9 +171,27 @@ function readRetrospectives(): ProjectRetrospective[] {
   try { const stored: unknown = JSON.parse(localStorage.getItem(RETROSPECTIVE_KEY) || '[]'); return Array.isArray(stored) ? stored as ProjectRetrospective[] : [] }
   catch { localStorage.removeItem(RETROSPECTIVE_KEY); return [] }
 }
+function readTeamCapacities(): TeamCapacity[] {
+  try {
+    const stored: unknown = JSON.parse(localStorage.getItem(CAPACITY_KEY) || '[]')
+    return Array.isArray(stored) ? stored.filter((item): item is TeamCapacity => Boolean(item && typeof item.initials === 'string' && typeof item.weeklyHours === 'number' && Number.isFinite(item.weeklyHours) && item.weeklyHours > 0 && item.weeklyHours <= 80 && typeof item.updatedAt === 'string')) : []
+  } catch { localStorage.removeItem(CAPACITY_KEY); return [] }
+}
 
 // Mock REST API: asynchronous JSON operations with localStorage persistence.
 export const api = {
+  async getTeamCapacities(): Promise<TeamCapacity[]> {
+    await wait(120)
+    return structuredClone(readTeamCapacities())
+  },
+  async saveTeamCapacity(initials: string, weeklyHours: number | undefined): Promise<TeamCapacity[]> {
+    await wait(160)
+    if (!/^[A-Z0-9]{2,4}$/.test(initials)) throw new Error('Ekip üyesi bulunamadı.')
+    if (weeklyHours !== undefined && (!Number.isFinite(weeklyHours) || weeklyHours < 1 || weeklyHours > 80 || Math.round(weeklyHours * 4) !== weeklyHours * 4)) throw new Error('Haftalık uygunluk 1 ile 80 saat arasında, çeyrek saat adımlarıyla olmalı.')
+    const next = weeklyHours === undefined ? readTeamCapacities().filter(item => item.initials !== initials) : [{ initials, weeklyHours, updatedAt: new Date().toISOString() }, ...readTeamCapacities().filter(item => item.initials !== initials)]
+    localStorage.setItem(CAPACITY_KEY, JSON.stringify(next))
+    return structuredClone(next)
+  },
   async getStudioLearnings(): Promise<StudioLearning[]> {
     await wait(160)
     const projects = read()

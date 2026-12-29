@@ -73,4 +73,5 @@ export type StudioLearning = {
   updatedAt: string
   retrospective: ProjectRetrospective
 }
+export type TeamCapacity = { initials: string; weeklyHours: number; updatedAt: string }
 export type Task = { id: string; title: string; description?: string; status: TaskStatus; assignee: string; due: string; startDate?: string; archivedAt?: string; priority?: TaskPriority; estimateHours?: number; labels?: TaskLabel[]; subtasks?: Subtask[]; dependsOn?: string[]; votes?: string[]; recurrence?: TaskRecurrence; recurrenceSeriesId?: string; customFieldValues?: Record<string, string | number | boolean>; cover?: TaskCover; attachments?: TaskAttachment[]; comments?: TaskComment[]; watchers?: string[]; remindAt?: string; activity?: TaskActivity[] }
