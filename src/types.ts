@@ -39,4 +39,19 @@ export type ProjectCharter = {
   decisionMaker: string
   updatedAt: string
 }
+export type ProjectDecisionStatus = 'Değerlendiriliyor' | 'Kabul edildi' | 'Reddedildi'
+export type ProjectDecisionKind = 'Kapsam' | 'Yaratıcı yön' | 'Zamanlama' | 'Bütçe'
+export type ProjectDecision = {
+  id: string
+  projectId: string
+  title: string
+  kind: ProjectDecisionKind
+  context: string
+  impact: string
+  owner: string
+  affectedTaskIds: string[]
+  status: ProjectDecisionStatus
+  createdAt: string
+  updatedAt: string
+}
 export type Task = { id: string; title: string; description?: string; status: TaskStatus; assignee: string; due: string; startDate?: string; archivedAt?: string; priority?: TaskPriority; labels?: TaskLabel[]; subtasks?: Subtask[]; dependsOn?: string[]; votes?: string[]; recurrence?: TaskRecurrence; recurrenceSeriesId?: string; customFieldValues?: Record<string, string | number | boolean>; cover?: TaskCover; attachments?: TaskAttachment[]; comments?: TaskComment[]; watchers?: string[]; remindAt?: string; activity?: TaskActivity[] }

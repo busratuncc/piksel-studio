@@ -1,4 +1,4 @@
-import type { Project, ProjectCharter, Subtask, Task, TaskActivity, TaskComment, TaskRecurrence, TaskStatus } from './types'
+import type { Project, ProjectCharter, ProjectDecision, ProjectDecisionKind, ProjectDecisionStatus, Subtask, Task, TaskActivity, TaskComment, TaskRecurrence, TaskStatus } from './types'
 import { chooseConceptBranch, toggleConceptVote, type BrandMemory, type BrandMemoryInput, type ConceptBranch, type ConceptBranchDraft, type CreativeBriefInput, type CreativeDirection } from './creativeUtils'
 import type { FeedbackDraft, FeedbackEntry } from './feedbackUtils'
 import type { ReferenceDraft, ReferenceItem } from './referenceUtils'
@@ -14,6 +14,7 @@ const REFERENCES_KEY = 'piksel-studio-references-v1'
 const QUALITY_KEY = 'piksel-studio-quality-checks-v1'
 const REVIEW_KEY = 'piksel-studio-review-rounds-v1'
 const CHARTER_KEY = 'piksel-studio-project-charters-v1'
+const DECISION_KEY = 'piksel-studio-project-decisions-v1'
 const wait = (ms = 320) => new Promise(resolve => setTimeout(resolve, ms))
 const day = (offset: number) => { const date = new Date(); date.setDate(date.getDate() + offset); return date.toISOString().slice(0, 10) }
 const taskActivity = (action: string): TaskActivity => { let actor = 'Ekip üyesi'; try { actor = JSON.parse(sessionStorage.getItem('piksel-studio-user') || '{}').name || actor } catch { /* Use a generic actor when no session profile is stored. */ } return { id: crypto.randomUUID(), action, actor, at: new Date().toISOString() } }
@@ -156,9 +157,41 @@ function readCharters(): ProjectCharter[] {
   try { const stored: unknown = JSON.parse(localStorage.getItem(CHARTER_KEY) || '[]'); return Array.isArray(stored) ? stored as ProjectCharter[] : [] }
   catch { localStorage.removeItem(CHARTER_KEY); return [] }
 }
+function readDecisions(): ProjectDecision[] {
+  try { const stored: unknown = JSON.parse(localStorage.getItem(DECISION_KEY) || '[]'); return Array.isArray(stored) ? stored as ProjectDecision[] : [] }
+  catch { localStorage.removeItem(DECISION_KEY); return [] }
+}
 
 // Mock REST API: asynchronous JSON operations with localStorage persistence.
 export const api = {
+  async getProjectDecisions(projectId: string): Promise<ProjectDecision[]> {
+    await wait(130)
+    if (!read().some(project => project.id === projectId)) throw new Error('Proje bulunamadı.')
+    return structuredClone(readDecisions().filter(item => item.projectId === projectId).sort((a, b) => b.createdAt.localeCompare(a.createdAt)))
+  },
+  async createProjectDecision(input: { projectId: string; title: string; kind: ProjectDecisionKind; context: string; impact: string; owner: string; affectedTaskIds: string[] }): Promise<ProjectDecision[]> {
+    await wait(220)
+    const project = read().find(item => item.id === input.projectId)
+    if (!project) throw new Error('Proje bulunamadı.')
+    if (input.title.trim().length < 5) throw new Error('Karar başlığı en az 5 karakter olmalı.')
+    if (input.context.trim().length < 10) throw new Error('Kararın arka planını biraz daha açık yaz.')
+    if (input.impact.trim().length < 5) throw new Error('Etkilenecek işi veya sonucu belirt.')
+    if (input.owner.trim().length < 2) throw new Error('Karar sorumlusunu ekle.')
+    if (new Set(input.affectedTaskIds).size !== input.affectedTaskIds.length || input.affectedTaskIds.some(id => !project.tasks.some(task => task.id === id))) throw new Error('Etkilenen görevlerden biri bu projede bulunamadı.')
+    const now = new Date().toISOString()
+    const item: ProjectDecision = { ...input, title: input.title.trim(), context: input.context.trim(), impact: input.impact.trim(), owner: input.owner.trim(), affectedTaskIds: [...input.affectedTaskIds], id: crypto.randomUUID(), status: 'Değerlendiriliyor', createdAt: now, updatedAt: now }
+    const next = [item, ...readDecisions()]
+    localStorage.setItem(DECISION_KEY, JSON.stringify(next))
+    return structuredClone(next.filter(decision => decision.projectId === input.projectId).sort((a, b) => b.createdAt.localeCompare(a.createdAt)))
+  },
+  async updateProjectDecisionStatus(projectId: string, decisionId: string, status: ProjectDecisionStatus): Promise<ProjectDecision[]> {
+    await wait(150)
+    const all = readDecisions()
+    if (!all.some(item => item.projectId === projectId && item.id === decisionId)) throw new Error('Karar kaydı bulunamadı.')
+    const next = all.map(item => item.projectId === projectId && item.id === decisionId ? { ...item, status, updatedAt: new Date().toISOString() } : item)
+    localStorage.setItem(DECISION_KEY, JSON.stringify(next))
+    return structuredClone(next.filter(item => item.projectId === projectId).sort((a, b) => b.createdAt.localeCompare(a.createdAt)))
+  },
   async getProjectCharter(projectId: string): Promise<ProjectCharter | undefined> {
     await wait(140)
     if (!read().some(project => project.id === projectId)) throw new Error('Proje bulunamadı.')
