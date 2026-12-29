@@ -18,6 +18,7 @@ import { requestLoginCode } from './emailOtp'
 import { learningExperimentsToTasks } from './learningTasks'
 import { buildProjectKickoffTasks, selectProjectKickoffTasks } from './projectKickoff'
 import { findBlockedTasks } from './taskUtils'
+import { saveWorkspaceSnapshot } from './workspaceHistory'
 
 const IdeaStudio = lazy(() => import('./ideaStudio').then(module => ({ default: module.IdeaStudio })))
 const FeedbackStudio = lazy(() => import('./feedbackStudio').then(module => ({ default: module.FeedbackStudio })))
@@ -62,6 +63,10 @@ function App() {
   }, [])
   const refresh = useCallback(async () => { setProjects(await api.getProjects()); setLoading(false) }, [])
   useEffect(() => { void refresh() }, [refresh])
+  useEffect(() => {
+    if (!authenticated || loading) return
+    void api.getWorkspaceBackup().then(backup => saveWorkspaceSnapshot(backup, 'daily')).catch(() => { /* Local history is optional when browser storage is unavailable. */ })
+  }, [authenticated, loading])
   useEffect(() => {
     const key = `piksel-fired-reminders:${currentUser.email.toLowerCase()}`
     const checkReminders = () => {
