@@ -456,15 +456,19 @@ export const api = {
     applyDuePriorityAutomation(project)
     project.updatedAt = new Date().toISOString(); write(projects); return structuredClone(project)
   },
-  async createTasks(projectId: string, inputs: Omit<Task, 'id'>[]): Promise<Project> {
+  async createTasks(projectId: string, inputs: Array<Omit<Task, 'id'> & { id?: string }>): Promise<Project> {
     await wait(Math.min(900, 240 + inputs.length * 18))
     if (!inputs.length || inputs.length > 30) throw new Error('Bir seferde 1–30 görev eklenebilir.')
     if (inputs.some(input => input.title.trim().length < 3 || input.title.trim().length > 100)) throw new Error('Görev adları 3–100 karakter arasında olmalı.')
     if (inputs.some(input => input.startDate && input.startDate > input.due)) throw new Error('Başlangıç tarihi teslim tarihinden sonra olamaz.')
     const projects = read(); const project = projects.find(item => item.id === projectId)
     if (!project) throw new Error('Proje bulunamadı.')
-    for (const input of inputs) assertTaskDependencies(project, undefined, input.dependsOn, input.status)
-    project.tasks.push(...inputs.map(input => completeChecklistOnDone(project, { ...input, title: input.title.trim(), id: crypto.randomUUID(), activity: [...(input.activity ?? []), taskActivity('Görev oluşturuldu')] })))
+    const prepared = inputs.map(input => ({ ...input, title: input.title.trim(), id: input.id ?? crypto.randomUUID() }))
+    const allIds = [...project.tasks.map(task => task.id), ...prepared.map(task => task.id)]
+    if (new Set(allIds).size !== allIds.length) throw new Error('Görev kimlikleri benzersiz olmalı.')
+    const validationProject = { ...project, tasks: [...project.tasks, ...prepared] }
+    for (const task of prepared) assertTaskDependencies(validationProject, task.id, task.dependsOn, task.status)
+    project.tasks.push(...prepared.map(input => completeChecklistOnDone(project, { ...input, activity: [...(input.activity ?? []), taskActivity('Görev oluşturuldu')] })))
     applyDuePriorityAutomation(project)
     project.updatedAt = new Date().toISOString(); write(projects); return structuredClone(project)
   },
