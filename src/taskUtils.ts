@@ -1,4 +1,4 @@
-import type { Task, TaskLabel, TaskPriority, TaskStatus } from './types'
+import type { Project, Task, TaskLabel, TaskPriority, TaskStatus } from './types'
 
 export type DueState = 'overdue' | 'today' | 'soon' | 'upcoming'
 export type TaskSortMode = 'manual' | 'priority' | 'due' | 'title' | 'votes'
@@ -19,6 +19,18 @@ const utcDayNumber = (date: string) => { const [year,month,day] = date.split('-'
 export function taskDueState(date: string, today = localDateKey(new Date())): DueState {
   const days = utcDayNumber(date)-utcDayNumber(today)
   return days < 0 ? 'overdue' : days === 0 ? 'today' : days <= 3 ? 'soon' : 'upcoming'
+}
+
+export type BlockedTask = Task & { projectId: string; projectName: string; projectColor: string; blockerTitles: string[] }
+
+export function findBlockedTasks(projects: Project[]): BlockedTask[] {
+  return projects.flatMap(project => {
+    const byId = new Map(project.tasks.map(task => [task.id, task]))
+    return project.tasks.filter(task => task.status !== 'Tamamlandı' && Boolean(task.dependsOn?.length)).map(task => {
+      const blockers = (task.dependsOn ?? []).map(id => byId.get(id)).filter(dependency => !dependency || dependency.status !== 'Tamamlandı')
+      return blockers.length ? { ...task, projectId: project.id, projectName: project.name, projectColor: project.color, blockerTitles: blockers.map(item => item?.title ?? '') } : null
+    }).filter((task): task is BlockedTask => task !== null)
+  }).sort((a, b) => a.due.localeCompare(b.due) || a.title.localeCompare(b.title, 'tr'))
 }
 
 const priorities: TaskPriority[] = ['Acil','Yüksek','Orta','Düşük']

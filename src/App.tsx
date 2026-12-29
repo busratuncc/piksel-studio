@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { Activity, AlarmClock, ArrowLeft, ArrowRight, ArrowUpRight, BarChart3, Bell, BookOpenCheck, CalendarDays, Check, CheckCircle2, ChevronDown, CircleHelp, ClipboardCheck, Clock3, Command, FileText, FolderKanban, History, Image, LayoutDashboard, Lightbulb, LoaderCircle, LogOut, Menu, MessageSquareQuote, MessageCircle, MoreHorizontal, Palette, Pencil, Plus, Search, Send, Settings2, Sparkles, Trash2, Users, X } from 'lucide-react'
+import { Activity, AlarmClock, ArrowLeft, ArrowRight, ArrowUpRight, BarChart3, Bell, BookOpenCheck, CalendarDays, Check, CheckCircle2, ChevronDown, CircleHelp, ClipboardCheck, Clock3, Command, FileText, FolderKanban, History, Image, LayoutDashboard, Lightbulb, Link2, LoaderCircle, LogOut, Menu, MessageSquareQuote, MessageCircle, MoreHorizontal, Palette, Pencil, Plus, Search, Send, Settings2, Sparkles, Trash2, Users, X } from 'lucide-react'
 import { api } from './api'
 import type { Project, ProjectStatus, StudioLearning, TaskPriority, TaskStatus } from './types'
 import type { ReviewRound } from './reviewUtils'
@@ -17,6 +17,7 @@ import { PreferenceControls, usePreferences } from './preferences'
 import { requestLoginCode } from './emailOtp'
 import { learningExperimentsToTasks } from './learningTasks'
 import { buildProjectKickoffTasks, selectProjectKickoffTasks } from './projectKickoff'
+import { findBlockedTasks } from './taskUtils'
 
 const IdeaStudio = lazy(() => import('./ideaStudio').then(module => ({ default: module.IdeaStudio })))
 const FeedbackStudio = lazy(() => import('./feedbackStudio').then(module => ({ default: module.FeedbackStudio })))
@@ -210,6 +211,7 @@ function Dashboard({ projects, userName }: { projects: Project[]; userName: stri
   const completed = tasks.filter(t => t.status === 'Tamamlandı').length
   const openTasks = tasks.filter(t => t.status !== 'Tamamlandı').slice(0, 4)
   const atRisk = tasks.filter(task => task.status !== 'Tamamlandı' && daysLeft(task.due) <= 3).sort((a,b) => daysLeft(a.due)-daysLeft(b.due)).slice(0,3)
+  const blockedTasks = findBlockedTasks(projects)
   const overdueCount = tasks.filter(task => task.status !== 'Tamamlandı' && daysLeft(task.due) < 0).length
   const dueSoonCount = tasks.filter(task => task.status !== 'Tamamlandı' && daysLeft(task.due) >= 0 && daysLeft(task.due) <= 3).length
   const weeklyDays = Array.from({ length: 7 }, (_, index) => { const date = new Date(); date.setHours(0,0,0,0); date.setDate(date.getDate() + index); return { date, key: `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}` } })
@@ -224,6 +226,7 @@ function Dashboard({ projects, userName }: { projects: Project[]; userName: stri
       <StatCard label={t('dashboard.members')} value="03" note={t('dashboard.together')} trend="online" icon={<Users size={18} />} className="stat-white" />
     </section>
     <section className={`focus-suggestion ${atRisk.length ? 'focus-alert' : ''}`}><div className="focus-icon"><Sparkles size={17}/></div><div className="focus-copy"><b>{t('smart.title')}</b><p>{atRisk.length ? `${overdueCount} ${t('smart.overdue')} · ${dueSoonCount} ${t('smart.deadline')}. ${t('smart.review')}` : t('smart.noRisk')}</p></div>{atRisk.length > 0 && <div className="focus-tasks">{atRisk.map(task => <span key={task.id}>{task.title}</span>)}</div>}<Link to="/projects" className="focus-link">{t('smart.openBoard')} <ArrowRight size={14}/></Link></section>
+    {blockedTasks.length > 0 && <section className="panel dashboard-blockers"><div className="section-heading"><div><div className="eyebrow">{language==='tr'?'BAĞIMLILIK TAKİBİ':'DEPENDENCY WATCH'}</div><h2>{language==='tr'?'Ön koşul bekleyen işler':'Tasks waiting on prerequisites'} <span className="heading-count">{blockedTasks.length}</span></h2></div><span className="blocker-heading-icon"><Link2 size={17}/></span></div><div className="dashboard-blocker-list">{blockedTasks.slice(0,4).map(task=><Link className="dashboard-blocker-row" to={`/projects/${task.projectId}/board`} key={`${task.projectId}:${task.id}`}><span className={`project-dot ${task.projectColor}`}/><span className="dashboard-blocker-main"><b>{task.title}</b><small>{task.projectName} · {language==='tr'?'Önce tamamlanmalı':'Waiting for'} {task.blockerTitles.slice(0,2).map(title=>title||(language==='tr'?'Silinmiş görev':'Deleted task')).join(', ')}{task.blockerTitles.length>2?` +${task.blockerTitles.length-2}`:''}</small></span><span className="dashboard-blocker-due">{fmt(task.due)}</span><ArrowUpRight size={14}/></Link>)}</div>{blockedTasks.length>4&&<div className="dashboard-blocker-foot">{language==='tr'?`ve ${blockedTasks.length-4} bekleyen iş daha`:`and ${blockedTasks.length-4} more blocked tasks`}</div>}</section>}
     <section className="dash-grid">
       <div className="panel active-projects-panel"><div className="section-heading"><div><div className="eyebrow">{t('dashboard.onTable')}</div><h2>{t('dashboard.active')} <span className="heading-count">{active}</span></h2></div><Link to="/projects" className="text-link">{t('dashboard.allProjects')} <ArrowRight size={15} /></Link></div>
         <div className="active-project-list">{projects.filter(p => p.status !== 'Tamamlandı').slice(0, 3).map(p => <ProjectRow key={p.id} project={p} onClick={() => navigate(`/projects/${p.id}`)} />)}{!active && <EmptyState title="Yeni bir fikir zamanı" text="İlk projenle stüdyoya hareket kat." />}</div>

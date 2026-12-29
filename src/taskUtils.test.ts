@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { Task } from './types'
-import { buildTasksCsv, filterAndSortTasks, taskDueState } from './taskUtils'
+import type { Project, Task } from './types'
+import { buildTasksCsv, filterAndSortTasks, findBlockedTasks, taskDueState } from './taskUtils'
 
 const tasks: Task[] = [
   {id:'a',title:'Logo eskizleri',status:'Devam ediyor',assignee:'SK',due:'2026-12-18',priority:'Yüksek',labels:['Tasarım'],description:'İlk tur'},
@@ -16,6 +16,29 @@ describe('taskDueState',()=>{
     expect(taskDueState('2026-12-15','2026-12-15')).toBe('today')
     expect(taskDueState('2026-12-18','2026-12-15')).toBe('soon')
     expect(taskDueState('2026-12-19','2026-12-15')).toBe('upcoming')
+  })
+})
+
+describe('findBlockedTasks',()=>{
+  const project = (projectTasks: Task[]): Project => ({ id:'project-1',name:'Proje',client:'Müşteri',description:'',category:'Tasarım',color:'sage',deadline:'2026-12-30',status:'Devam ediyor',tasks:projectTasks,updatedAt:'2026-12-14T00:00:00.000Z' })
+
+  it('finds open tasks with incomplete prerequisites and sorts by due date',()=>{
+    const items = findBlockedTasks([project([
+      {...tasks[0],id:'later',title:'Sonraki iş',due:'2026-12-22',dependsOn:['first']},
+      {...tasks[1],id:'first',title:'Ön koşul',status:'Devam ediyor',due:'2026-12-18'},
+      {...tasks[1],id:'earlier',title:'Önceki iş',due:'2026-12-17',dependsOn:['first','removed']},
+      {...tasks[2],id:'clear',dependsOn:['first']},
+    ])])
+    expect(items.map(item => item.id)).toEqual(['earlier','later'])
+    expect(items[0].blockerTitles).toEqual(['Ön koşul',''])
+    expect(items[1].projectName).toBe('Proje')
+  })
+
+  it('excludes tasks whose prerequisites are all complete',()=>{
+    expect(findBlockedTasks([project([
+      {...tasks[2],id:'done',title:'Bitti'},
+      {...tasks[1],id:'next',dependsOn:['done']},
+    ])])).toEqual([])
   })
 })
 
