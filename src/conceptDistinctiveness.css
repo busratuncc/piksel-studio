@@ -1,0 +1,20 @@
+.distinctiveness-panel{margin:16px 0;padding:15px;border:1px solid #e1e4d6;border-radius:10px;background:#f7f8f1;color:#41463a}
+.distinctiveness-panel header{display:flex;gap:9px;align-items:center}
+.distinctiveness-panel header>span{width:34px;height:34px;display:grid;place-items:center;border-radius:8px;background:#e5ebd2;color:#647d3c;flex:none}
+.distinctiveness-panel h4{margin:0;font-size:15px}
+.distinctiveness-panel p,.concept-refinement-form p{margin:3px 0;font-size:11px;line-height:1.5;color:#697062}
+.distinctiveness-pairs{display:grid;gap:7px;margin-top:12px}
+.distinctiveness-pairs details{border:1px solid #dfe3d4;border-radius:7px;background:#fff;padding:9px}
+.distinctiveness-pairs summary{display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;font-size:11px;overflow-wrap:anywhere}
+.distinctiveness-pairs summary span{color:#71834a;font-size:10px;flex:none}
+.distinctiveness-result{border-top:1px solid #e5e8dc;margin-top:8px;padding-top:7px;overflow-wrap:anywhere;font-size:11px}
+.distinctiveness-result .distinctiveness-tip{color:#99633e}
+.distinctiveness-panel .distinctiveness-note{margin-top:9px}
+.concept-refinement-form{display:grid;gap:8px;margin-top:10px}
+.concept-refinement-form label{display:grid;gap:4px;font-size:11px;font-weight:600}
+.concept-refinement-form textarea{width:100%;min-width:0;border:1px solid #dce0d0;border-radius:6px;background:#fff;color:#41463a;padding:7px;font:inherit;resize:vertical}
+.concept-refinement-form>div{display:flex;gap:6px;flex-wrap:wrap}
+.concept-refinement-form .button{font-size:11px}
+.concept-refinement-form [role=alert]{color:#a34c37}
+[data-theme=dark] .distinctiveness-panel,[data-theme=dark] .distinctiveness-pairs details,[data-theme=dark] .concept-refinement-form textarea{background:#292d24;color:#e0e4d6;border-color:#424838}
+[data-theme=dark] .distinctiveness-panel p,[data-theme=dark] .concept-refinement-form p{color:#aeb7a3}

@@ -6,6 +6,7 @@ import { createStarterQualityChecks, validateQualityCheck, validateQualityEviden
 import { isReviewTransitionAllowed, validateReviewDecision, validateReviewRound, type ReviewActivity, type ReviewRound, type ReviewRoundDraft, type ReviewStatus } from './reviewUtils'
 import { addDecisionActivity, getDecisionImpact } from './decisionImpact'
 import { captureDecisionEvidence } from './decisionCheckpoint'
+import { validateConceptRefinement } from './conceptDistinctiveness'
 import { validateProjectList } from './projectBackup'
 import { validateWorkspaceBackup, type WorkspaceBackup } from './workspaceBackup'
 import { validateExperimentPlan, validateExperimentResult, type CreativeExperiment, type ExperimentPlan, type ExperimentResult } from './creativeExperiment'
@@ -494,6 +495,20 @@ export const api = {
     const created = drafts.map(draft => ({ ...draft, id: crypto.randomUUID(), briefId, votes: [], selected: false, decisionNote: '', createdAt: new Date().toISOString() }))
     localStorage.setItem(BRANCH_KEY, JSON.stringify([...created, ...branches]))
     return structuredClone(created)
+  },
+  async refineConceptBranch(briefId: string, branchId: string, input: { concept: string; visual: string }): Promise<ConceptBranch[]> {
+    await wait(180)
+    const branches = readBranches()
+    const branch = branches.find(item => item.id === branchId && item.briefId === briefId)
+    if (!branch) throw new Error('Fikir kolu bulunamadı.')
+    const error = validateConceptRefinement({ title: branch.title, ...input })
+    if (error) throw new Error(error)
+    const concept = input.concept.trim(); const visual = input.visual.trim()
+    if (branch.concept === concept && branch.visual === visual) return structuredClone(branches.filter(item => item.briefId === briefId))
+    const next = branches.map(item => item.id === branchId && item.briefId === briefId
+      ? { ...item, concept, visual, votes: [], assessments: [], selected: false, decisionNote: '', decidedAt: undefined } : item)
+    localStorage.setItem(BRANCH_KEY, JSON.stringify(next))
+    return structuredClone(next.filter(item => item.briefId === briefId))
   },
   async voteConceptBranch(briefId: string, branchId: string, memberId: string): Promise<ConceptBranch[]> {
     await wait(180)

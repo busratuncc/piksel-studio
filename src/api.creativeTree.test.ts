@@ -54,5 +54,12 @@ describe('creative tree API', () => {
     expect(decided.filter(branch => branch.selected)).toHaveLength(1)
     expect(decided.find(branch => branch.id === created[2].id)).toMatchObject({ selected: true, decisionNote: 'Topluluk geri bildirimiyle daha uyumlu.' })
     expect(await api.getConceptBranches(brief.id)).toEqual(decided)
+
+    const selected = decided.find(branch => branch.selected)!
+    const unchanged = await api.refineConceptBranch(brief.id, selected.id, { concept: selected.concept, visual: selected.visual })
+    expect(unchanged.find(branch => branch.id === selected.id)?.selected).toBe(true)
+    await expect(api.refineConceptBranch('other-brief', selected.id, { concept: 'Yeni bir konsept önerisi', visual: 'Yeni bir görsel önerisi' })).rejects.toThrow()
+    const refined = await api.refineConceptBranch(brief.id, selected.id, { concept: 'Yerel üreticilerin hikâyelerini anlatan seri.', visual: 'Seramik dokularla oluşturulan yakın planlar.' })
+    expect(refined.find(branch => branch.id === selected.id)).toMatchObject({ selected: false, votes: [], assessments: [], decisionNote: '' })
   })
 })
