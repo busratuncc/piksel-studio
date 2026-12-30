@@ -11,3 +11,4 @@ android/keystore.properties
 android/upload-key.jks
 *.jks
 *.keystore
+server/data/

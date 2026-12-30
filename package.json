@@ -10,8 +10,9 @@
     "android:sync": "npm run build && cap sync android",
     "android:open": "cap open android",
     "android:run": "cap run android",
-    "test": "vitest run",
-    "test:watch": "vitest"
+    "test": "vitest run src && node --test server/cloud.test.mjs",
+    "test:server": "node --test server/cloud.test.mjs",
+    "test:watch": "vitest src"
   },
   "dependencies": {
     "@capacitor/android": "^7.6.11",

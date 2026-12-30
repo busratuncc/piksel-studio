@@ -40,3 +40,5 @@ npm run dev
 - `src/api.ts` içinde gecikmeli, asenkron sahte REST/JSON servisi; veriler `localStorage` içinde, demo oturumu `sessionStorage` içinde tutulur
 
 Yeni projeler ve görev değişiklikleri tarayıcıda saklanır. Başlangıç projeleri ilk açılışta örnek veri olarak yüklenir. Giriş, hesap ve OTP adımları prototip akışıdır. SMS gönderilmez, telefon numarası teyit edilmez. Hukuk metinleri örnek amaçlıdır ve gerçek ürün için düzenlenmelidir. Demo hesap parolaları bu tarayıcıda PBKDF2 özeti olarak saklanır.
+
+Raporlar sayfasındaki Bulut eşitleme bölümü, e-posta koduyla doğrulanan hesaba tam çalışma alanı yedeğini isteğe bağlı olarak gönderir ve geri yükler. Sürüm çakışmalarında gönderim durdurulur. Sunucu ve Android yapılandırması için [sunucu kurulumunu](server/README.md) incele.

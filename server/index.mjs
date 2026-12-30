@@ -1,5 +1,7 @@
 import { createServer } from 'node:http'
 import { randomInt, randomBytes, createHash, timingSafeEqual } from 'node:crypto'
+import { fileURLToPath } from 'node:url'
+import { createCloudService } from './cloud.mjs'
 
 const port = Number(process.env.PORT || 8787)
 const apiKey = process.env.RESEND_API_KEY
@@ -8,6 +10,18 @@ const challenges = new Map()
 const requests = new Map()
 const ttlMs = 10 * 60 * 1000
 const maxAttempts = 5
+const cloud = createCloudService({
+  dataFile: process.env.CLOUD_DATA_FILE || fileURLToPath(new URL('./data/cloud.json', import.meta.url)),
+  allowedOrigins: (process.env.CLOUD_ALLOWED_ORIGINS || '').split(',').map(value => value.trim()).filter(Boolean),
+  sendCode: async (email, code) => {
+    if (!apiKey || !from) throw new Error('mail_not_configured')
+    const response = await fetch('https://api.resend.com/emails', {
+      method: 'POST', headers: { authorization: `Bearer ${apiKey}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ from, to: [email], subject: 'Piksel Studio bulut doğrulama kodun', text: `Bulut doğrulama kodun: ${code}\n\nKod 10 dakika geçerlidir. Bu isteği sen yapmadıysan e-postayı yok sayabilirsin.` }),
+    })
+    if (!response.ok) throw new Error('mail_delivery_failed')
+  },
+})
 
 const json = (res, status, body) => {
   res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
@@ -29,6 +43,7 @@ function rateLimited(email, ip) {
 }
 
 const server = createServer(async (req, res) => {
+  if (await cloud(req, res)) return
   if (req.method === 'GET' && req.url === '/api/health') return json(res, 200, { ok: true, mailConfigured: Boolean(apiKey && from) })
   if (req.method !== 'POST') return json(res, 404, { error: 'not_found' })
   try {

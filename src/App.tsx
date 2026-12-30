@@ -19,6 +19,7 @@ import { learningExperimentsToTasks } from './learningTasks'
 import { buildProjectKickoffTasks, selectProjectKickoffTasks } from './projectKickoff'
 import { findBlockedTasks } from './taskUtils'
 import { saveWorkspaceSnapshot } from './workspaceHistory'
+import { logoutCloud, readCloudSession, storeCloudSession } from './cloudSync'
 
 const IdeaStudio = lazy(() => import('./ideaStudio').then(module => ({ default: module.IdeaStudio })))
 const FeedbackStudio = lazy(() => import('./feedbackStudio').then(module => ({ default: module.FeedbackStudio })))
@@ -94,7 +95,7 @@ function App() {
     const keydown = (event: KeyboardEvent) => { if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') { event.preventDefault(); setSearchOpen(v => !v) } }
     window.addEventListener('keydown', keydown); return () => window.removeEventListener('keydown', keydown)
   }, [])
-  const signOut = () => { sessionStorage.removeItem('piksel-studio-session'); sessionStorage.removeItem('piksel-studio-user'); setAuthenticated(false); navigate('/login') }
+  const signOut = () => { const cloud = readCloudSession(); if (cloud) { storeCloudSession(null); void logoutCloud(cloud.token).catch(() => { /* The local token is cleared even if the server is offline. */ }) } sessionStorage.removeItem('piksel-studio-session'); sessionStorage.removeItem('piksel-studio-user'); setAuthenticated(false); navigate('/login') }
   if (!authenticated) return <Suspense fallback={<div className="loading-screen"><LoaderCircle className="spin" size={25}/><span>Stüdyo açılıyor...</span></div>}><Routes>
     <Route path="/login" element={<LoginPage onLogin={async (email, password) => { const user = await authenticate(email, password); if (!user) return false; await requestLoginCode(user.email); setPendingLogin(user); navigate('/verify-login-email'); return true }} />} />
     <Route path="/verify-login-email" element={pendingLogin ? <EmailLoginOtpPage email={pendingLogin.email} onVerified={async () => { persistSession(pendingLogin); setCurrentUser(pendingLogin); setPendingLogin(null); setAuthenticated(true); navigate('/') }} /> : <Navigate to="/login" replace />} />
