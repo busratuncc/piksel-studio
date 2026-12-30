@@ -2,6 +2,14 @@ import type { Project, Task } from './types'
 
 export type ScenarioChange = { taskId: string; title: string; before: string; after: string; startDate?: string; remindAt?: string; downstream: boolean }
 export type DeliveryScenario = { changes: ScenarioChange[]; exceedsDeadline: boolean; latestDue: string; signature: string }
+export type ScheduleDates = { due: string; startDate?: string; remindAt?: string }
+export type ScenarioHistory = { id: string; rootTitle: string; delay: number; appliedAt: string; revertedAt?: string; signatureAfter: string; tasks: Array<{ taskId: string; title: string; before: ScheduleDates; after: ScheduleDates }> }
+
+export const scheduleDates = (task: ScheduleDates): ScheduleDates => ({ due: task.due, startDate: task.startDate, remindAt: task.remindAt })
+
+export function latestActiveScenario(history: ScenarioHistory[] = []): ScenarioHistory | undefined {
+  return history.find(item => !item.revertedAt)
+}
 
 function dayValue(value: string): number | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null
@@ -19,7 +27,7 @@ function shiftDay(value: string, days: number): string {
 
 // Include all scheduling inputs so an outdated preview cannot be applied silently.
 export function scenarioSignature(project: Project): string {
-  return JSON.stringify([project.deadline, project.tasks.map(task => [task.id, task.status, task.due, task.startDate, task.remindAt, [...(task.dependsOn ?? [])].sort()]).sort((a, b) => String(a[0]).localeCompare(String(b[0])))])
+  return JSON.stringify([project.deadline, project.tasks.map(task => [task.id, task.status, task.due, task.startDate, task.remindAt, [...(task.dependsOn ?? [])].sort()]).sort((a, b) => String(a[0]) < String(b[0]) ? -1 : String(a[0]) > String(b[0]) ? 1 : 0)])
 }
 
 export function buildDeliveryScenario(project: Project, rootId: string, delay: number): DeliveryScenario {

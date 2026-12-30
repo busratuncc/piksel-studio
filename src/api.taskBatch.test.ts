@@ -27,6 +27,23 @@ describe('task batch dependencies', () => {
     expect(updated.tasks.find(task => task.id === 'scenario-b')?.due).toBe('2027-01-25')
     await expect(api.applyDeliveryScenario('p-1', 'scenario-a', 2, signature)).rejects.toThrow('Senaryoyu yeniden hesapla')
     expect((await api.getProject('p-1'))?.tasks.find(task => task.id === 'scenario-b')?.due).toBe('2027-01-25')
+    const entry = updated.scenarioHistory?.[0]
+    expect(entry?.tasks).toHaveLength(2)
+    const backup = await api.getWorkspaceBackup()
+    await api.restoreWorkspaceBackup(backup)
+    const reverted = await api.undoDeliveryScenario('p-1', entry!.id)
+    expect(reverted.tasks.find(task => task.id === 'scenario-a')).toMatchObject({ due: '2027-01-20', startDate: '2027-01-18' })
+    expect(reverted.scenarioHistory?.[0].revertedAt).toBeTruthy()
+    await expect(api.undoDeliveryScenario('p-1', entry!.id)).rejects.toThrow()
+  })
+
+  it('keeps later schedule edits intact when undo is locked', async () => {
+    vi.stubGlobal('localStorage', new TaskBatchStorage())
+    const project = await api.createTasks('p-1', [{ id: 'undo-root', title: 'Tasarım', status: 'Yapılacak', assignee: 'EA', due: '2027-01-20', remindAt: '2027-01-19T09:00' }])
+    const applied = await api.applyDeliveryScenario('p-1', 'undo-root', 2, scenarioSignature(project))
+    await api.editTask('p-1', 'undo-root', { due: '2027-01-25' })
+    await expect(api.undoDeliveryScenario('p-1', applied.scenarioHistory![0].id)).rejects.toThrow('Görev planı değiştiği için')
+    expect((await api.getProject('p-1'))?.tasks.find(task => task.id === 'undo-root')?.due).toBe('2027-01-25')
   })
 
   it('creates a linked kickoff sequence and rejects cycles atomically', async () => {

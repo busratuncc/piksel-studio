@@ -10,7 +10,7 @@ import { validateWorkspaceBackup, type WorkspaceBackup } from './workspaceBackup
 import { validateExperimentPlan, validateExperimentResult, type CreativeExperiment, type ExperimentPlan, type ExperimentResult } from './creativeExperiment'
 import { learningExperimentsToTasks } from './learningTasks'
 import { localDateKey } from './taskUtils'
-import { buildDeliveryScenario, scenarioSignature } from './deliveryScenario'
+import { buildDeliveryScenario, latestActiveScenario, scenarioSignature, scheduleDates, type ScenarioHistory } from './deliveryScenario'
 
 const KEY = 'piksel-studio-projects-v1'
 const BRIEF_KEY = 'piksel-studio-creative-briefs-v1'
@@ -505,11 +505,35 @@ export const api = {
     if (scenarioSignature(project) !== expectedSignature) throw new Error('Görev planı değişti. Senaryoyu yeniden hesapla.')
     const scenario = buildDeliveryScenario(project, rootId, delay)
     const changes = new Map(scenario.changes.map(change => [change.taskId, change]))
+    const historyTasks: ScenarioHistory['tasks'] = project.tasks.filter(task => changes.has(task.id)).map(task => {
+      const change = changes.get(task.id)!
+      return { taskId: task.id, title: task.title, before: scheduleDates(task), after: { due: change.after, startDate: change.startDate, remindAt: change.remindAt } }
+    })
     project.tasks = project.tasks.map(task => {
       const change = changes.get(task.id)
       return change ? { ...task, due: change.after, startDate: change.startDate, remindAt: change.remindAt, activity: [...(task.activity ?? []), taskActivity(`Teslim senaryosu: ${change.before} → ${change.after}`)] } : task
     })
-    project.updatedAt = new Date().toISOString(); write(projects); return structuredClone(project)
+    const at = new Date().toISOString()
+    const entry: ScenarioHistory = { id: crypto.randomUUID(), rootTitle: project.tasks.find(task => task.id === rootId)!.title, delay, appliedAt: at, signatureAfter: scenarioSignature(project), tasks: historyTasks }
+    project.scenarioHistory = [entry, ...(project.scenarioHistory ?? [])].slice(0, 5)
+    project.updatedAt = at; write(projects); return structuredClone(project)
+  },
+  async undoDeliveryScenario(projectId: string, historyId: string): Promise<Project> {
+    await wait(220)
+    const projects = read(); const project = projects.find(item => item.id === projectId)
+    if (!project) throw new Error('Proje bulunamadı.')
+    const entry = latestActiveScenario(project.scenarioHistory)
+    if (!entry || entry.id !== historyId) throw new Error('Yalnızca son uygulanan senaryo geri alınabilir.')
+    if (scenarioSignature(project) !== entry.signatureAfter) throw new Error('Görev planı değiştiği için senaryo geri alınamıyor.')
+    const dates = new Map(entry.tasks.map(task => [task.taskId, task.before]))
+    if (dates.size !== entry.tasks.length || [...dates.keys()].some(id => !project.tasks.some(task => task.id === id))) throw new Error('Senaryo görevleri bulunamadı.')
+    project.tasks = project.tasks.map(task => {
+      const previous = dates.get(task.id)
+      return previous ? { ...task, due: previous.due, startDate: previous.startDate, remindAt: previous.remindAt, activity: [...(task.activity ?? []), taskActivity('Teslim senaryosu geri alındı')] } : task
+    })
+    const at = new Date().toISOString()
+    project.scenarioHistory = (project.scenarioHistory ?? []).map(item => item.id === historyId ? { ...item, revertedAt: at } : item)
+    project.updatedAt = at; write(projects); return structuredClone(project)
   },
   async createCreativeExperiment(projectId: string, plan: ExperimentPlan): Promise<CreativeExperiment> {
     await wait(200)

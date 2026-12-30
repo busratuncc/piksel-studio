@@ -44,6 +44,7 @@ npm run dev
 - Öğrenim arşivinden mevcut bir projeye sorumlu ve teslim tarihiyle görev eklenebilir. Arşiv, öğrenimin kullanıldığı projeleri ve görev durumlarını gösterir. Görevler kaynak öğrenimin kaydedildiği andaki kopyasını ve proje bağlantısını taşır.
 - Renk Laboratuvarı, paleti ve metin eşleşmesini protan, deutan ve tritan simülasyonlarında önizler. Tam şiddet matrisleri [Machado, Oliveira ve Fernandes (2009)](https://doi.org/10.1109/TVCG.2009.113) modelinden alınır. Ara şiddetler kimlik matrisiyle yaklaşık olarak harmanlanır. Önizleme gerçek kullanıcı testinin yerini tutmaz.
 - Proje detayındaki Teslim senaryosu, seçilen açık görevi ve ona bağlı açık işleri 1–30 takvim günü kaydırmanın etkisini önizler. Onayla uygulandığında görev tarihleri ve anımsatıcılar kayar, proje teslim tarihi sabit kalır. Plan değişmişse yeniden hesaplama gerekir.
+- Senaryo geçmişi son beş uygulamayı ve görevlerin önceki/yeni tarihlerini saklar. Son uygulama, görev planı değişmemişse onayla geri alınabilir. Geçmiş proje ve çalışma alanı yedeklerine dahildir.
 - `src/api.ts` içinde gecikmeli, asenkron sahte REST/JSON servisi; veriler `localStorage` içinde, demo oturumu `sessionStorage` içinde tutulur
 
 Yeni projeler ve görev değişiklikleri tarayıcıda saklanır. Başlangıç projeleri ilk açılışta örnek veri olarak yüklenir. Giriş, hesap ve OTP adımları prototip akışıdır. SMS gönderilmez, telefon numarası teyit edilmez. Hukuk metinleri örnek amaçlıdır ve gerçek ürün için düzenlenmelidir. Demo hesap parolaları bu tarayıcıda PBKDF2 özeti olarak saklanır.

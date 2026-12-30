@@ -18,6 +18,22 @@ export function validateProjectList(value: unknown): Project[] {
   for (const project of value) {
     if (!isRecord(project) || !isText(project.id) || !project.id.trim() || projectIds.has(project.id) || !isText(project.name) || !project.name.trim() || !isText(project.client) || !isText(project.description) || !isText(project.category) || !isText(project.color) || !validDate(project.deadline) || !statuses.includes(String(project.status)) || !isText(project.updatedAt) || !Array.isArray(project.tasks)) throw new Error('Yedekte geçersiz veya eksik proje bilgileri var.')
     projectIds.add(project.id)
+    if (project.scenarioHistory !== undefined) {
+      if (!Array.isArray(project.scenarioHistory) || project.scenarioHistory.length > 5) throw new Error('Senaryo geçmişi geçersiz.')
+      const historyIds = new Set<string>()
+      for (const entry of project.scenarioHistory) {
+        if (!isRecord(entry) || typeof entry.id !== 'string' || !entry.id || historyIds.has(entry.id) || typeof entry.rootTitle !== 'string' || !Number.isInteger(entry.delay) || Number(entry.delay) < 1 || Number(entry.delay) > 30 || typeof entry.appliedAt !== 'string' || !Number.isFinite(Date.parse(entry.appliedAt)) || (entry.revertedAt !== undefined && (typeof entry.revertedAt !== 'string' || !Number.isFinite(Date.parse(entry.revertedAt)))) || typeof entry.signatureAfter !== 'string' || !Array.isArray(entry.tasks) || !entry.tasks.length) throw new Error('Senaryo geçmişi kaydı geçersiz.')
+        const taskIds = new Set<string>()
+        for (const task of entry.tasks) {
+          if (!isRecord(task) || typeof task.taskId !== 'string' || !task.taskId || taskIds.has(task.taskId) || typeof task.title !== 'string') throw new Error('Senaryo görev kaydı geçersiz.')
+          for (const dates of [task.before, task.after]) {
+            if (!isRecord(dates) || !validDate(dates.due) || (dates.startDate !== undefined && !validDate(dates.startDate)) || (dates.remindAt !== undefined && typeof dates.remindAt !== 'string')) throw new Error('Senaryo tarih kaydı geçersiz.')
+          }
+          taskIds.add(task.taskId)
+        }
+        historyIds.add(entry.id)
+      }
+    }
     if (project.creativeExperiments !== undefined) {
       if (!Array.isArray(project.creativeExperiments)) throw new Error('Yaratıcı deneme listesi geçersiz.')
       const experimentIds = new Set<string>()
