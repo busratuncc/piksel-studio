@@ -8,6 +8,8 @@ import { addDecisionActivity, getDecisionImpact } from './decisionImpact'
 import { validateProjectList } from './projectBackup'
 import { validateWorkspaceBackup, type WorkspaceBackup } from './workspaceBackup'
 import { validateExperimentPlan, validateExperimentResult, type CreativeExperiment, type ExperimentPlan, type ExperimentResult } from './creativeExperiment'
+import { learningExperimentsToTasks } from './learningTasks'
+import { localDateKey } from './taskUtils'
 
 const KEY = 'piksel-studio-projects-v1'
 const BRIEF_KEY = 'piksel-studio-creative-briefs-v1'
@@ -234,6 +236,19 @@ export const api = {
       const project = projectById.get(retrospective.projectId)
       return project ? [{ projectId: project.id, projectName: project.name, client: project.client, category: project.category, color: project.color, updatedAt: retrospective.updatedAt, retrospective }] : []
     }).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)))
+  },
+  async adoptStudioLearning(sourceId: string, targetId: string, assignee: string, due: string): Promise<Project> {
+    await wait(200)
+    const projects = read(); const source = projects.find(project => project.id === sourceId); const target = projects.find(project => project.id === targetId)
+    const retrospective = readRetrospectives().find(item => item.projectId === sourceId)
+    if (!source || !target || !retrospective || sourceId === targetId) throw new Error('Kaynak ve hedef projeleri kontrol et.')
+    if ([...target.tasks, ...(target.archivedTasks ?? [])].some(task => task.learningSource?.projectId === sourceId)) throw new Error('Bu öğrenim hedef projeye zaten eklenmiş.')
+    if (!/^[A-Z0-9]{2,4}$/.test(assignee) || !/^\d{4}-\d{2}-\d{2}$/.test(due) || !Number.isFinite(new Date(`${due}T00:00:00Z`).getTime()) || new Date(`${due}T00:00:00Z`).toISOString().slice(0, 10) !== due || due < localDateKey(new Date())) throw new Error('Geçerli bir sorumlu ve bugünden başlayan teslim tarihi seç.')
+    const learning: StudioLearning = { projectId: source.id, projectName: source.name, client: source.client, category: source.category, color: source.color, updatedAt: retrospective.updatedAt, retrospective }
+    const [task] = learningExperimentsToTasks([learning], [sourceId], assignee, due)
+    if (!task) throw new Error('Bu öğrenim için sonraki deneme bulunamadı.')
+    target.tasks.push({ ...task, id: crypto.randomUUID(), activity: [taskActivity('Stüdyo öğreniminden görev oluşturuldu')] })
+    target.updatedAt = new Date().toISOString(); write(projects); return structuredClone(target)
   },
   async getProjectRetrospective(projectId: string): Promise<ProjectRetrospective | undefined> {
     await wait(130)

@@ -32,6 +32,10 @@ export function validateProjectList(value: unknown): Project[] {
     for (const task of project.tasks) {
       if (!isRecord(task) || !isText(task.id) || !task.id.trim() || taskIds.has(task.id) || !isText(task.title) || !task.title.trim() || !taskStatuses.includes(String(task.status)) || !isText(task.assignee) || !validDate(task.due)) throw new Error(`“${project.name}” projesinde geçersiz görev bilgisi var.`)
       if (task.startDate !== undefined && !validDate(task.startDate)) throw new Error(`“${task.title}” görevinin başlangıç tarihi geçersiz.`)
+      if (task.learningSource !== undefined) {
+        const source = task.learningSource
+        if (!isRecord(source) || typeof source.projectId !== 'string' || !source.projectId || typeof source.projectName !== 'string' || typeof source.lesson !== 'string' || typeof source.experiment !== 'string' || typeof source.updatedAt !== 'string') throw new Error('Görevin öğrenim kaynağı geçersiz.')
+      }
       if (typeof task.estimateHours === 'number' && (!Number.isFinite(task.estimateHours) || task.estimateHours < 0.25 || task.estimateHours > 999 || Math.round(task.estimateHours * 4) !== task.estimateHours * 4)) throw new Error(`“${task.title}” görevinin süre tahmini geçersiz.`)
       if (task.dependsOn !== undefined && (!Array.isArray(task.dependsOn) || task.dependsOn.some(id => !isText(id)))) throw new Error(`“${task.title}” görevinin bağımlılık bilgisi geçersiz.`)
       taskIds.add(task.id)
