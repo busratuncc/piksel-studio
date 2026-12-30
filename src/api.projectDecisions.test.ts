@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { api } from './api'
+import { captureDecisionEvidence, compareDecisionCheckpoint } from './decisionCheckpoint'
 
 class DecisionMemoryStorage implements Storage {
   private values = new Map<string, string>()
@@ -48,5 +49,23 @@ describe('project decision log API', () => {
     const [updated] = await api.updateProjectDecisionLinks('p-1', decision.id, { experimentIds: [] })
     expect(updated.conceptBranchId).toBeUndefined()
     expect(updated.experimentIds).toEqual([])
+  })
+  it('saves only a current review of existing linked evidence', async () => {
+    vi.stubGlobal('localStorage', new DecisionMemoryStorage())
+    const [decision] = await api.createProjectDecision({ projectId: 'p-1', title: 'Review layout direction', kind: 'Kapsam', context: 'The layout needs review.', impact: 'Update layout work.', owner: 'EA', affectedTaskIds: ['t-3'] })
+    const project = await api.getProject('p-1')
+    if (!project) throw new Error('Test project not found')
+    const evidence = captureDecisionEvidence(decision, project, [])
+    await expect(api.reviewProjectDecisionEvidence('p-1', decision.id, 'stale')).rejects.toThrow('Dayanaklar değişti.')
+    const [reviewed] = await api.reviewProjectDecisionEvidence('p-1', decision.id, evidence.signature)
+    expect(reviewed.evidenceCheckpoint?.entries).toEqual(evidence.entries)
+    const updated = await api.updateTask('p-1', 't-3', 'Tamamlandı')
+    expect(compareDecisionCheckpoint(reviewed.evidenceCheckpoint, captureDecisionEvidence(reviewed, updated, [])).status).toBe('changed')
+    await expect(api.reviewProjectDecisionEvidence('p-1', decision.id, evidence.signature)).rejects.toThrow('Dayanaklar değişti.')
+  })
+  it('does not record a review without linked sources', async () => {
+    vi.stubGlobal('localStorage', new DecisionMemoryStorage())
+    const [decision] = await api.createProjectDecision({ projectId: 'p-1', title: 'Review scope change', kind: 'Kapsam', context: 'The scope needs review.', impact: 'Update scope.', owner: 'EA', affectedTaskIds: [] })
+    await expect(api.reviewProjectDecisionEvidence('p-1', decision.id, '')).rejects.toThrow('bağlı kayıtların')
   })
 })

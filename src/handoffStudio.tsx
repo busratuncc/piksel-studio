@@ -53,6 +53,12 @@ export function HandoffStudio({ projects }: { projects: Project[] }) {
     { id: 'brief', title: 'Yaratıcı brief', detail: brief ? 'Kaydedilmiş fikir yönü bulundu.' : 'Bir fikir yönü oluşturup atölye arşivine kaydet.', complete: Boolean(brief), href: '/idea-studio' },
     { id: 'decision', title: 'Ekip kararı', detail: selectedBranches.length ? `${selectedBranches.length} konsept yönü seçildi.` : 'Fikir ağacında bir yön seç ve gerekçesini kaydet.', complete: selectedBranches.length > 0, href: '/idea-studio' },
     { id: 'decision-log', title: 'Karar dayanakları', detail: !decisionRecords.length ? 'Karar günlüğüne proje kararlarını ekle.' : `${decisionSummary.pending} bekleyen karar · ${decisionSummary.missingEvidence} eksik yaratıcı dayanak · ${decisionSummary.unresolved} bulunamayan bağlantı.`, complete: decisionSummary.complete, href: `/projects/${project.id}/decisions` },
+    ...(decisionRecords.some(record => record.decision.status === 'Kabul edildi') ? [{
+      id: 'evidence-review', title: 'Dayanak incelemesi',
+      detail: `${decisionRecords.filter(record => record.decision.status === 'Kabul edildi' && record.reviewStatus !== 'current').length} kabul edilmiş karar yeniden inceleme bekliyor.`,
+      complete: decisionRecords.filter(record => record.decision.status === 'Kabul edildi').every(record => record.reviewStatus === 'current'),
+      href: `/projects/${project.id}/decisions`
+    }] : []),
     { id: 'contrast', title: 'Renk kontrastı', detail: paletteContrast >= 4.5 ? `${paletteContrast.toFixed(2)}:1 · AA normal metin eşiği geçti.` : paletteContrast ? `${paletteContrast.toFixed(2)}:1 · AA normal metin için 4.5:1 hedefle.` : 'Kontrast Laboratuvarı’nda bir metin ve zemin eşleşmesi kaydet.', complete: paletteContrast >= 4.5, href: '/color-lab' },
     { id: 'references', title: 'Görsel referanslar', detail: references.length >= 3 ? `${references.length} referans teslim dosyasına eklendi.` : `${references.length}/3 referans var, en az üç tane ekle.`, complete: references.length >= 3, href: '/reference-board' },
     { id: 'feedback', title: 'Geri bildirimler', detail: feedback.some(item => item.status === 'Yeni') ? `${feedback.filter(item => item.status === 'Yeni').length} not karar bekliyor.` : 'Açık müşteri notu bulunmuyor.', complete: !feedback.some(item => item.status === 'Yeni'), href: '/feedback-studio' },
@@ -94,10 +100,12 @@ export function HandoffStudio({ projects }: { projects: Project[] }) {
           </section>
           <section className="handoff-block handoff-decision-records">
             <div className="handoff-block-title"><span>08</span><div><div className="eyebrow">KARAR GEÇMİŞİ</div><h3>Proje kararları ve dayanaklar</h3></div></div>
-            {decisionRecords.length ? decisionRecords.map(({ decision, concepts, experiments, tasks, unresolved, needsEvidence }) =>
+            {decisionRecords.length ? decisionRecords.map(({ decision, concepts, experiments, tasks, unresolved, needsEvidence, reviewStatus, reviewChanges }) =>
               <div className="handoff-selected-branch" key={decision.id}>
                 <h4>{decision.title}</h4><small>{decision.status} · {decision.kind} · {decision.owner}</small>
                 <p>{decision.context}</p><p><b>Etki</b> · {decision.impact}</p>
+                <p><b>Dayanak incelemesi</b> · {({ unreviewed: 'Henüz incelenmedi', current: 'Güncel', changed: 'Yeniden inceleme gerekiyor' })[reviewStatus]}</p>
+                {reviewChanges.length > 0 && <p className="handoff-decision-warning">Değişen kayıtlar · {reviewChanges.join(', ')}</p>}
                 {(concepts.length > 0 || experiments.length > 0 || tasks.length > 0) && <div><b>Bağlı kayıtlar</b><span>{[
                   ...concepts.map(title => `Konsept · ${title}`), ...experiments.map(title => `Deneme · ${title}`), ...tasks.map(title => `Görev · ${title}`)
                 ].join(' / ')}</span></div>}

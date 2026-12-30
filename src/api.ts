@@ -5,6 +5,7 @@ import type { ReferenceDraft, ReferenceItem } from './referenceUtils'
 import { createStarterQualityChecks, validateQualityCheck, validateQualityEvidence, type QualityCheck, type QualityCheckDraft } from './qaUtils'
 import { isReviewTransitionAllowed, validateReviewDecision, validateReviewRound, type ReviewActivity, type ReviewRound, type ReviewRoundDraft, type ReviewStatus } from './reviewUtils'
 import { addDecisionActivity, getDecisionImpact } from './decisionImpact'
+import { captureDecisionEvidence } from './decisionCheckpoint'
 import { validateProjectList } from './projectBackup'
 import { validateWorkspaceBackup, type WorkspaceBackup } from './workspaceBackup'
 import { validateExperimentPlan, validateExperimentResult, type CreativeExperiment, type ExperimentPlan, type ExperimentResult } from './creativeExperiment'
@@ -295,6 +296,22 @@ export const api = {
     const next = [item, ...readDecisions()]
     localStorage.setItem(DECISION_KEY, JSON.stringify(next))
     return structuredClone(next.filter(decision => decision.projectId === input.projectId).sort((a, b) => b.createdAt.localeCompare(a.createdAt)))
+  },
+  async reviewProjectDecisionEvidence(projectId: string, decisionId: string, expectedSignature: string): Promise<ProjectDecision[]> {
+    await wait(150)
+    const project = read().find(item => item.id === projectId)
+    const all = readDecisions()
+    const decision = all.find(item => item.projectId === projectId && item.id === decisionId)
+    if (!project || !decision) throw new Error('Proje veya karar kaydı bulunamadı.')
+    const briefIds = new Set(readBriefs().filter(brief => brief.brandMemory?.projectId === projectId).map(brief => brief.id))
+    const evidence = captureDecisionEvidence(decision, project, readBranches().filter(branch => briefIds.has(branch.briefId)))
+    if (!evidence.sourceCount || evidence.missing.length) throw new Error('İnceleme için bağlı kayıtların mevcut olması gerekiyor.')
+    if (evidence.signature !== expectedSignature) throw new Error('Dayanaklar değişti. Güncel kayıtları açıp tekrar incele.')
+    const now = new Date().toISOString()
+    const next = all.map(item => item.id === decisionId && item.projectId === projectId
+      ? { ...item, evidenceCheckpoint: { reviewedAt: now, entries: evidence.entries }, updatedAt: now } : item)
+    localStorage.setItem(DECISION_KEY, JSON.stringify(next))
+    return structuredClone(next.filter(item => item.projectId === projectId).sort((a, b) => b.createdAt.localeCompare(a.createdAt)))
   },
   async updateProjectDecisionLinks(projectId: string, decisionId: string, links: { conceptBranchId?: string; experimentIds: string[] }): Promise<ProjectDecision[]> {
     await wait(150)

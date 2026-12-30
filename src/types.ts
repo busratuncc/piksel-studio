@@ -46,6 +46,10 @@ export type ProjectCharter = {
 }
 export type ProjectDecisionStatus = 'Değerlendiriliyor' | 'Kabul edildi' | 'Reddedildi'
 export type ProjectDecisionKind = 'Kapsam' | 'Yaratıcı yön' | 'Zamanlama' | 'Bütçe'
+export type DecisionEvidenceCheckpoint = {
+  reviewedAt: string
+  entries: Array<{ key: string; label: string; content: string }>
+}
 export type ProjectDecision = {
   id: string
   projectId: string
@@ -57,6 +61,7 @@ export type ProjectDecision = {
   affectedTaskIds: string[]
   conceptBranchId?: string
   experimentIds?: string[]
+  evidenceCheckpoint?: DecisionEvidenceCheckpoint
   status: ProjectDecisionStatus
   createdAt: string
   updatedAt: string
