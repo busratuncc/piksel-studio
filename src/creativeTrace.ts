@@ -6,7 +6,7 @@ import type { Project, ProjectDecision } from './types'
 
 export type TraceKind = 'concept' | 'experiment' | 'decision' | 'feedback' | 'task'
 export type TraceNode = { id: string; kind: TraceKind; title: string; detail: string; status: string; href: string }
-export type TraceEdge = { from: string; to: string; relation: 'concept-experiment' | 'decision-task' | 'feedback-task' | 'decision-concept' | 'decision-experiment' }
+export type TraceEdge = { from: string; to: string; relation: 'concept-experiment' | 'concept-fork' | 'decision-task' | 'feedback-task' | 'decision-concept' | 'decision-experiment' }
 export type CreativeTrace = { nodes: TraceNode[]; edges: TraceEdge[] }
 
 export function buildCreativeTrace(input: { project: Project; briefs: SavedCreativeBrief[]; branches: ConceptBranch[]; decisions: ProjectDecision[]; feedback: FeedbackEntry[] }): CreativeTrace {
@@ -14,13 +14,18 @@ export function buildCreativeTrace(input: { project: Project; briefs: SavedCreat
   const briefIds = new Set(briefs.filter(brief => brief.brandMemory?.projectId === project.id).map(brief => brief.id))
   const concepts = branches.filter(branch => briefIds.has(branch.briefId))
   const nodes: TraceNode[] = [
-    ...concepts.map(branch => ({ id: `concept:${branch.id}`, kind: 'concept' as const, title: branch.title, detail: `${branch.concept}\n${branch.visual}${branch.decisionNote ? `\n${branch.decisionNote}` : ''}`, status: branch.selected ? 'Seçildi' : 'Fikir kolu', href: `/idea-studio?project=${encodeURIComponent(project.id)}&brief=${encodeURIComponent(branch.briefId)}` })),
+    ...concepts.map(branch => ({ id: `concept:${branch.id}`, kind: 'concept' as const, title: branch.title, detail: `${branch.concept}\n${branch.visual}${branch.decisionNote ? `\n${branch.decisionNote}` : ''}${branch.fork ? `\n${branch.fork.constraint} · ${branch.fork.rationale}` : ''}`, status: branch.selected ? 'Seçildi' : 'Fikir kolu', href: `/idea-studio?project=${encodeURIComponent(project.id)}&brief=${encodeURIComponent(branch.briefId)}` })),
     ...(project.creativeExperiments ?? []).map(experiment => ({ id: `experiment:${experiment.id}`, kind: 'experiment' as const, title: experiment.title, detail: `${experiment.hypothesis}\n${experiment.metric}`, status: describeExperimentEvidence(experiment).status, href: `/projects/${project.id}/experiments` })),
     ...decisions.filter(item => item.projectId === project.id).map(item => ({ id: `decision:${item.id}`, kind: 'decision' as const, title: item.title, detail: `${item.context}\n${item.impact}`, status: item.status, href: `/projects/${project.id}/decisions` })),
     ...feedback.filter(item => item.projectId === project.id).map(item => ({ id: `feedback:${item.id}`, kind: 'feedback' as const, title: `${item.kind} · ${item.quote.slice(0, 60)}`, detail: `${item.quote}\n${item.nextStep}`, status: item.status, href: `/feedback-studio?project=${encodeURIComponent(project.id)}` })),
     ...project.tasks.map(task => ({ id: `task:${task.id}`, kind: 'task' as const, title: task.title, detail: task.description ?? `${task.assignee} · ${task.due}`, status: task.status, href: `/projects/${project.id}/board` })),
   ]
   const edges: TraceEdge[] = []
+  for (const branch of concepts) {
+    if (branch.fork && branch.fork.parentId !== branch.id && concepts.some(parent => parent.id === branch.fork?.parentId && parent.briefId === branch.briefId)) {
+      edges.push({ from: `concept:${branch.fork.parentId}`, to: `concept:${branch.id}`, relation: 'concept-fork' })
+    }
+  }
   for (const experiment of project.creativeExperiments ?? []) {
     // A title is recorded by the experiment form. Ambiguous titles are left unlinked.
     const matches = concepts.filter(branch => branch.selected && branch.title === experiment.conceptTitle)

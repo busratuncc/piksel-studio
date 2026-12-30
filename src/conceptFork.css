@@ -1,0 +1,12 @@
+.concept-fork-open{display:inline-flex;align-items:center;justify-content:center;gap:5px;margin-top:6px;padding:6px;border:1px solid #dfe4d3;border-radius:5px;background:#f4f6ed;color:#60733d;cursor:pointer;font:inherit;font-size:11px}
+.concept-fork-form{display:grid;gap:7px;margin-top:8px;padding:9px;border:1px solid #dfe4d3;border-radius:6px;font-size:11px}
+.concept-fork-form label{display:grid;gap:4px;font-weight:600}
+.concept-fork-form input,.concept-fork-form textarea,.concept-fork-form select{width:100%;min-width:0;border:1px solid #dce0d0;border-radius:5px;padding:7px;background:#fff;color:#41463a;font:inherit}
+.concept-fork-form textarea{resize:vertical}
+.concept-fork-form p{margin:0;color:#697062;line-height:1.5}
+.concept-fork-form [role=alert]{color:#a34c37}
+.concept-fork-form>div{display:flex;gap:5px;flex-wrap:wrap}
+.concept-fork-form .button{font-size:11px}
+.concept-lineage{margin:7px 0;padding:7px;border-left:2px solid #aebb7d;background:#f1f4e8;color:#60733d;font-size:10px;overflow-wrap:anywhere}
+.concept-lineage p{margin:4px 0 0;line-height:1.5}
+[data-theme=dark] .concept-fork-open,[data-theme=dark] .concept-fork-form input,[data-theme=dark] .concept-fork-form textarea,[data-theme=dark] .concept-fork-form select,[data-theme=dark] .concept-lineage{background:#292d24;color:#c9d5b1;border-color:#424838}

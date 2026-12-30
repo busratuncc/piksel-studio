@@ -30,6 +30,9 @@ export type BrandMemory = {
 
 export type BrandMemoryInput = Omit<BrandMemory, 'updatedAt'>
 
+export const creativeConstraints = ['Tersine çevir', 'Tek öğeye indir', 'Katılım ekle', 'Bağlamı değiştir'] as const
+export type CreativeConstraint = typeof creativeConstraints[number]
+
 export type ConceptBranch = {
   id: string
   briefId: string
@@ -43,6 +46,7 @@ export type ConceptBranch = {
   decidedAt?: string
   createdAt: string
   assessments?: ConceptAssessment[]
+  fork?: { parentId: string; constraint: CreativeConstraint; rationale: string }
 }
 
 export const assessmentCriteria = ['brandFit', 'audienceFit', 'originality', 'feasibility'] as const

@@ -40,13 +40,13 @@ export function ConceptScorecard({ branches, voterId, onSaved }: { branches: Con
     <div className="scorecard-grid">{ordered.map(branch => {
       const summary = summarizeConceptAssessments(branch.assessments)
       const own = branch.assessments?.some(item => item.reviewer === voterId)
-      return <article key={branch.id} className="scorecard-item"><div className="scorecard-item-head"><b>{branch.angle}</b><strong>{summary ? `${summary.overall.toFixed(1)} / 5` : '—'}</strong></div>
+      return <article key={branch.id} className="scorecard-item"><div className="scorecard-item-head"><b>{branch.title}</b><strong>{summary ? `${summary.overall.toFixed(1)} / 5` : '—'}</strong></div>
         <small>{summary ? `${summary.count} ${tr ? 'değerlendirme' : 'assessments'}` : tr ? 'Henüz değerlendirme yok' : 'No assessments yet'}</small>
         <dl>{assessmentCriteria.map(key => <div key={key}><dt>{label(key)}</dt><dd>{summary ? summary.averages[key].toFixed(1) : '—'}</dd></div>)}</dl>
         <button type="button" className="button button-quiet" disabled={busy} onClick={() => edit(branch)}>{own ? tr ? 'Puanımı düzenle' : 'Edit my rating' : tr ? 'Değerlendir' : 'Evaluate'}</button>
       </article>
     })}</div>
-    {editing && <form className="scorecard-form" onSubmit={event => void save(event)}><b>{tr ? 'Değerlendirilen yön' : 'Direction'} · {branches.find(item => item.id === editing)?.angle}</b>
+    {editing && <form className="scorecard-form" onSubmit={event => void save(event)}><b>{tr ? 'Değerlendirilen yön' : 'Direction'} · {branches.find(item => item.id === editing)?.title}</b>
       <div className="scorecard-fields">{assessmentCriteria.map(key => <label key={key}>{label(key)}<select required value={scores[key] ?? ''} onChange={event => setScores(current => ({ ...current, [key]: Number(event.target.value) }))}><option value="">{tr ? 'Puan seç' : 'Choose score'}</option>{[1, 2, 3, 4, 5].map(value => <option key={value} value={value}>{value}</option>)}</select></label>)}</div>
       <label>{tr ? 'Gerekçe (isteğe bağlı)' : 'Rationale (optional)'}<textarea maxLength={300} rows={2} value={note} onChange={event => setNote(event.target.value)} placeholder={tr ? 'Puanını etkileyen gözlemi yaz…' : 'Describe the observation behind your rating…'}/></label>
       {error && <p role="alert">{error}</p>}<div className="scorecard-actions"><button type="button" className="button button-quiet" disabled={busy} onClick={() => setEditing('')}>{tr ? 'Vazgeç' : 'Cancel'}</button><button className="button button-primary" disabled={busy}>{busy ? <LoaderCircle className="spin" size={14}/> : <Save size={14}/>} {tr ? 'Puanları kaydet' : 'Save ratings'}</button></div>

@@ -56,6 +56,18 @@ describe('creative tree API', () => {
     expect(await api.getConceptBranches(brief.id)).toEqual(decided)
 
     const selected = decided.find(branch => branch.selected)!
+    const forked = await api.forkConceptBranch(brief.id, selected.id, {
+      title: 'Gece kahve pazarı', concept: 'Katılımcılar gece pazarında kahvelerini harmanlar.',
+      visual: 'Fenerlerle aydınlanan ortak bir tadım masası.', constraint: 'Bağlamı değiştir',
+      rationale: 'Deneyimi akşam pazarına taşıyoruz.'
+    })
+    const alternative = forked.find(branch => branch.fork?.parentId === selected.id)
+    expect(alternative).toMatchObject({ selected: false, votes: [], fork: { parentId: selected.id, constraint: 'Bağlamı değiştir' } })
+    expect(forked.find(branch => branch.id === selected.id)).toMatchObject({ selected: true, decisionNote: selected.decisionNote })
+    await expect(api.forkConceptBranch('other-brief', selected.id, {
+      title: 'Başka yön', concept: 'Yeni bir kahve deneyimi.', visual: 'Farklı bir ışık düzeni.',
+      constraint: 'Katılım ekle', rationale: 'Katılımı artırmak için.'
+    })).rejects.toThrow()
     const unchanged = await api.refineConceptBranch(brief.id, selected.id, { concept: selected.concept, visual: selected.visual })
     expect(unchanged.find(branch => branch.id === selected.id)?.selected).toBe(true)
     await expect(api.refineConceptBranch('other-brief', selected.id, { concept: 'Yeni bir konsept önerisi', visual: 'Yeni bir görsel önerisi' })).rejects.toThrow()

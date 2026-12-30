@@ -19,8 +19,8 @@ export function ConceptDistinctiveness({ branches, brief, memory }: { branches: 
         <p>{result.overlap === null ? (en ? 'Too few distinct words to compare.' : 'Karşılaştırmak için yeterli farklı sözcük yok.') :
           `${Math.round(result.overlap * 100)}% ${en ? 'word overlap' : 'sözcük örtüşmesi'}`}</p>
         {result.shared.length > 0 && <p><b>{en ? 'Shared' : 'Ortak'}</b> · {result.shared.join(', ')}</p>}
-        {result.uniqueA.length > 0 && <p><b>{left.angle}</b> · {result.uniqueA.join(', ')}</p>}
-        {result.uniqueB.length > 0 && <p><b>{right.angle}</b> · {result.uniqueB.join(', ')}</p>}
+        {result.uniqueA.length > 0 && <p><b>{left.title}</b> · {result.uniqueA.join(', ')}</p>}
+        {result.uniqueB.length > 0 && <p><b>{right.title}</b> · {result.uniqueB.join(', ')}</p>}
         {result.high && <p className="distinctiveness-tip">{en ? 'Try changing the central action, setting, or visual composition of one direction.' : 'Yönlerden birinin temel eylemini, ortamını veya görsel düzenini değiştirmeyi dene.'}</p>}
       </div>)}
     </details>)}</div>

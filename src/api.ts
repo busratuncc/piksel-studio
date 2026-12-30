@@ -7,6 +7,7 @@ import { isReviewTransitionAllowed, validateReviewDecision, validateReviewRound,
 import { addDecisionActivity, getDecisionImpact } from './decisionImpact'
 import { captureDecisionEvidence } from './decisionCheckpoint'
 import { validateConceptRefinement } from './conceptDistinctiveness'
+import { validateConceptFork, type ConceptForkDraft } from './conceptFork'
 import { validateProjectList } from './projectBackup'
 import { validateWorkspaceBackup, type WorkspaceBackup } from './workspaceBackup'
 import { validateExperimentPlan, validateExperimentResult, type CreativeExperiment, type ExperimentPlan, type ExperimentResult } from './creativeExperiment'
@@ -495,6 +496,22 @@ export const api = {
     const created = drafts.map(draft => ({ ...draft, id: crypto.randomUUID(), briefId, votes: [], selected: false, decisionNote: '', createdAt: new Date().toISOString() }))
     localStorage.setItem(BRANCH_KEY, JSON.stringify([...created, ...branches]))
     return structuredClone(created)
+  },
+  async forkConceptBranch(briefId: string, branchId: string, draft: ConceptForkDraft): Promise<ConceptBranch[]> {
+    await wait(200)
+    const branches = readBranches()
+    const parent = branches.find(item => item.id === branchId && item.briefId === briefId)
+    if (!parent) throw new Error('Kaynak fikir kolu bulunamadı.')
+    const siblings = branches.filter(item => item.briefId === briefId)
+    const error = validateConceptFork(parent, draft, siblings)
+    if (error) throw new Error(error)
+    const branch: ConceptBranch = {
+      id: crypto.randomUUID(), briefId, angle: parent.angle, title: draft.title.trim(),
+      concept: draft.concept.trim(), visual: draft.visual.trim(), votes: [], selected: false, decisionNote: '',
+      createdAt: new Date().toISOString(), fork: { parentId: parent.id, constraint: draft.constraint, rationale: draft.rationale.trim() }
+    }
+    localStorage.setItem(BRANCH_KEY, JSON.stringify([branch, ...branches]))
+    return structuredClone([branch, ...siblings])
   },
   async refineConceptBranch(briefId: string, branchId: string, input: { concept: string; visual: string }): Promise<ConceptBranch[]> {
     await wait(180)

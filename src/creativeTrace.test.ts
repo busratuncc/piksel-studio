@@ -33,4 +33,10 @@ describe('creative trace', () => {
     expect(traceNeighbors(trace, 'decision:d').map(link => link.relation).sort()).toEqual(['decision-concept', 'decision-experiment', 'decision-task'])
     expect(traceNeighbors(trace, 'decision:d2')).toEqual([])
   })
+  it('links alternatives only to parents in the same brief', () => {
+    const alternative: ConceptBranch = { ...branch, id: 'alt', title: 'Alternative', fork: { parentId: 'c', constraint: 'Katılım ekle', rationale: 'Invite participation' } }
+    const trace = buildCreativeTrace({ project, briefs: [brief], branches: [branch, alternative, { ...alternative, id: 'foreign', briefId: 'other' }], decisions: [], feedback: [] })
+    expect(trace.edges).toContainEqual({ from: 'concept:c', to: 'concept:alt', relation: 'concept-fork' })
+    expect(trace.edges.some(edge => edge.to === 'concept:foreign')).toBe(false)
+  })
 })
