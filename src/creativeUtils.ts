@@ -42,6 +42,26 @@ export type ConceptBranch = {
   decisionNote: string
   decidedAt?: string
   createdAt: string
+  assessments?: ConceptAssessment[]
+}
+
+export const assessmentCriteria = ['brandFit', 'audienceFit', 'originality', 'feasibility'] as const
+export type AssessmentCriterion = typeof assessmentCriteria[number]
+export type AssessmentScores = Record<AssessmentCriterion, number>
+export type ConceptAssessment = { reviewer: string; scores: AssessmentScores; note: string; updatedAt: string }
+
+export function upsertConceptAssessment(existing: ConceptAssessment[], reviewer: string, scores: AssessmentScores, note: string, now = new Date()): ConceptAssessment[] {
+  const identity = reviewer.trim(); const comment = note.trim()
+  if (!identity || assessmentCriteria.some(key => !Number.isInteger(scores[key]) || scores[key] < 1 || scores[key] > 5)) throw new Error('Her ölçüt için 1–5 arasında bir puan seç.')
+  if (comment.length > 300) throw new Error('Not en fazla 300 karakter olabilir.')
+  return [...existing.filter(item => item.reviewer !== identity), { reviewer: identity, scores: { ...scores }, note: comment, updatedAt: now.toISOString() }]
+}
+
+export function summarizeConceptAssessments(items: ConceptAssessment[] = []) {
+  const valid = items.filter(item => item && item.scores && assessmentCriteria.every(key => Number.isInteger(item.scores[key]) && item.scores[key] >= 1 && item.scores[key] <= 5))
+  if (!valid.length) return null
+  const averages = Object.fromEntries(assessmentCriteria.map(key => [key, valid.reduce((sum, item) => sum + item.scores[key], 0) / valid.length])) as AssessmentScores
+  return { count: valid.length, averages, overall: assessmentCriteria.reduce((sum, key) => sum + averages[key], 0) / assessmentCriteria.length }
 }
 
 export type ConceptBranchDraft = Pick<ConceptBranch, 'angle' | 'title' | 'concept' | 'visual'>

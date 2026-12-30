@@ -32,6 +32,11 @@ describe('creative tree API', () => {
     const unvoted = await api.voteConceptBranch(brief.id, created[1].id, 'ece@example.com')
     expect(unvoted.find(branch => branch.id === created[1].id)?.votes).toEqual([])
 
+    const scores = { brandFit: 5, audienceFit: 4, originality: 3, feasibility: 4 }
+    const assessed = await api.assessConceptBranch(brief.id, created[1].id, 'ece@example.com', scores, 'Marka ile uyumlu.')
+    expect(assessed.find(branch => branch.id === created[1].id)?.assessments?.[0]).toMatchObject({ reviewer: 'ece@example.com', scores, note: 'Marka ile uyumlu.' })
+    await expect(api.assessConceptBranch('other-brief', created[1].id, 'ece@example.com', scores, '')).rejects.toThrow()
+
     const decided = await api.decideConceptBranch(brief.id, created[2].id, 'Topluluk geri bildirimiyle daha uyumlu.')
     expect(decided.filter(branch => branch.selected)).toHaveLength(1)
     expect(decided.find(branch => branch.id === created[2].id)).toMatchObject({ selected: true, decisionNote: 'Topluluk geri bildirimiyle daha uyumlu.' })

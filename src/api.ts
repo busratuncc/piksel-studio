@@ -1,5 +1,5 @@
 import type { Project, ProjectCharter, ProjectDecision, ProjectDecisionKind, ProjectDecisionStatus, ProjectRetrospective, StudioLearning, Subtask, Task, TaskActivity, TaskComment, TaskRecurrence, TaskStatus, TeamCapacity } from './types'
-import { chooseConceptBranch, toggleConceptVote, type BrandMemory, type BrandMemoryInput, type ConceptBranch, type ConceptBranchDraft, type CreativeBriefInput, type CreativeDirection } from './creativeUtils'
+import { chooseConceptBranch, toggleConceptVote, upsertConceptAssessment, type AssessmentScores, type BrandMemory, type BrandMemoryInput, type ConceptBranch, type ConceptBranchDraft, type CreativeBriefInput, type CreativeDirection } from './creativeUtils'
 import type { FeedbackDraft, FeedbackEntry } from './feedbackUtils'
 import type { ReferenceDraft, ReferenceItem } from './referenceUtils'
 import { createStarterQualityChecks, validateQualityCheck, validateQualityEvidence, type QualityCheck, type QualityCheckDraft } from './qaUtils'
@@ -458,6 +458,14 @@ export const api = {
     const all = readBranches().filter(branch => branch.briefId !== briefId)
     localStorage.setItem(BRANCH_KEY, JSON.stringify([...next, ...all]))
     return structuredClone(next)
+  },
+  async assessConceptBranch(briefId: string, branchId: string, reviewer: string, scores: AssessmentScores, note: string): Promise<ConceptBranch[]> {
+    await wait(180)
+    const branches = readBranches()
+    if (!branches.some(branch => branch.id === branchId && branch.briefId === briefId)) throw new Error('Fikir kolu bulunamadı.')
+    const next = branches.map(branch => branch.id === branchId && branch.briefId === briefId ? { ...branch, assessments: upsertConceptAssessment(branch.assessments ?? [], reviewer, scores, note) } : branch)
+    localStorage.setItem(BRANCH_KEY, JSON.stringify(next))
+    return structuredClone(next.filter(branch => branch.briefId === briefId))
   },
   async getProjects(): Promise<Project[]> { await wait(); const projects = read(); let changed = false; projects.forEach(project => { if (applyDuePriorityAutomation(project)) changed = true }); if (changed) write(projects); return structuredClone(projects) },
   async getProject(id: string): Promise<Project | undefined> { await wait(220); const projects = read(); const project = projects.find(item => item.id === id); if (project && applyDuePriorityAutomation(project)) write(projects); return structuredClone(project) },

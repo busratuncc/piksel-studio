@@ -1,0 +1,12 @@
+.concept-scorecard{margin:16px 0;padding:16px;border:1px solid #e4e6d9;border-radius:10px;background:#f8f9f2;min-width:0;color:#41463a}
+.scorecard-heading,.scorecard-item-head,.scorecard-actions{display:flex;align-items:center;gap:9px}
+.scorecard-heading>span{display:grid;place-items:center;width:32px;height:32px;background:#e5ebd2;border-radius:8px;color:#647d3c;flex:none}
+.scorecard-heading h4{font-size:15px;margin:0}.scorecard-heading p,.scorecard-note,.concept-scorecard small{font-size:11px;line-height:1.5;color:#72776a;margin:3px 0}
+.scorecard-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:13px}
+.scorecard-item{min-width:0;background:#fff;border:1px solid #e2e5d7;border-radius:8px;padding:11px;display:flex;flex-direction:column;gap:5px}
+.scorecard-item-head{justify-content:space-between;flex-wrap:wrap}.scorecard-item-head b{font-size:13px}.scorecard-item-head strong{font-size:12px;color:#657d3d}
+.scorecard-item dl{margin:4px 0;display:grid;gap:5px}.scorecard-item dl>div{display:flex;justify-content:space-between;gap:6px;font-size:10px}.scorecard-item dd{margin:0;font-weight:700}.scorecard-item .button{margin-top:auto;justify-content:center;font-size:11px}
+.scorecard-form{display:grid;gap:10px;margin-top:12px;padding:12px;border:1px solid #dce1cd;border-radius:8px}.scorecard-fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.scorecard-form label{display:grid;gap:4px;font-size:11px;font-weight:600}.scorecard-form select,.scorecard-form textarea{width:100%;min-width:0;border:1px solid #d8dccd;border-radius:6px;background:#fff;color:#41463a;padding:7px;font:inherit}.scorecard-actions{justify-content:flex-end;flex-wrap:wrap}.scorecard-form [role=alert]{color:#a34c37;font-size:11px}
+[data-theme=dark] .concept-scorecard,[data-theme=dark] .scorecard-item,[data-theme=dark] .scorecard-form select,[data-theme=dark] .scorecard-form textarea{background:#292d24;color:#e0e4d6;border-color:#424838}
+[data-theme=dark] .scorecard-heading p,[data-theme=dark] .scorecard-note,[data-theme=dark] .concept-scorecard small{color:#aeb7a3}
+@media(max-width:700px){.scorecard-grid{grid-template-columns:1fr}.scorecard-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.concept-scorecard{padding:11px}}
