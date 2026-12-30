@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { api } from './api'
+import { scenarioSignature } from './deliveryScenario'
 
 class TaskBatchStorage implements Storage {
   private values = new Map<string, string>()
@@ -13,6 +14,20 @@ class TaskBatchStorage implements Storage {
 
 describe('task batch dependencies', () => {
   afterEach(() => vi.unstubAllGlobals())
+
+  it('applies a delivery scenario atomically and rejects stale previews', async () => {
+    vi.stubGlobal('localStorage', new TaskBatchStorage())
+    const project = await api.createTasks('p-1', [
+      { id: 'scenario-a', title: 'Brief', status: 'Yapılacak', assignee: 'EA', due: '2027-01-20', startDate: '2027-01-18' },
+      { id: 'scenario-b', title: 'Tasarım', status: 'Yapılacak', assignee: 'SK', due: '2027-01-23', dependsOn: ['scenario-a'] },
+    ])
+    const signature = scenarioSignature(project)
+    const updated = await api.applyDeliveryScenario('p-1', 'scenario-a', 2, signature)
+    expect(updated.tasks.find(task => task.id === 'scenario-a')).toMatchObject({ due: '2027-01-22', startDate: '2027-01-20' })
+    expect(updated.tasks.find(task => task.id === 'scenario-b')?.due).toBe('2027-01-25')
+    await expect(api.applyDeliveryScenario('p-1', 'scenario-a', 2, signature)).rejects.toThrow('Senaryoyu yeniden hesapla')
+    expect((await api.getProject('p-1'))?.tasks.find(task => task.id === 'scenario-b')?.due).toBe('2027-01-25')
+  })
 
   it('creates a linked kickoff sequence and rejects cycles atomically', async () => {
     vi.stubGlobal('localStorage', new TaskBatchStorage())

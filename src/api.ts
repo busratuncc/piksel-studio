@@ -10,6 +10,7 @@ import { validateWorkspaceBackup, type WorkspaceBackup } from './workspaceBackup
 import { validateExperimentPlan, validateExperimentResult, type CreativeExperiment, type ExperimentPlan, type ExperimentResult } from './creativeExperiment'
 import { learningExperimentsToTasks } from './learningTasks'
 import { localDateKey } from './taskUtils'
+import { buildDeliveryScenario, scenarioSignature } from './deliveryScenario'
 
 const KEY = 'piksel-studio-projects-v1'
 const BRIEF_KEY = 'piksel-studio-creative-briefs-v1'
@@ -496,6 +497,19 @@ export const api = {
     if (index < 0) throw new Error('Proje bulunamadı.')
     projects[index] = { ...projects[index], ...changes, updatedAt: new Date().toISOString() }
     write(projects); return structuredClone(projects[index])
+  },
+  async applyDeliveryScenario(projectId: string, rootId: string, delay: number, expectedSignature: string): Promise<Project> {
+    await wait(220)
+    const projects = read(); const project = projects.find(item => item.id === projectId)
+    if (!project) throw new Error('Proje bulunamadı.')
+    if (scenarioSignature(project) !== expectedSignature) throw new Error('Görev planı değişti. Senaryoyu yeniden hesapla.')
+    const scenario = buildDeliveryScenario(project, rootId, delay)
+    const changes = new Map(scenario.changes.map(change => [change.taskId, change]))
+    project.tasks = project.tasks.map(task => {
+      const change = changes.get(task.id)
+      return change ? { ...task, due: change.after, startDate: change.startDate, remindAt: change.remindAt, activity: [...(task.activity ?? []), taskActivity(`Teslim senaryosu: ${change.before} → ${change.after}`)] } : task
+    })
+    project.updatedAt = new Date().toISOString(); write(projects); return structuredClone(project)
   },
   async createCreativeExperiment(projectId: string, plan: ExperimentPlan): Promise<CreativeExperiment> {
     await wait(200)
