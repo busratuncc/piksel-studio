@@ -40,6 +40,7 @@ npm run dev
 - Farklı ekran boyutlarına uyum sağlayan responsive arayüz
 - Fikir Atölyesi’nde kayıtlı brief’in fikir ağacından açılan konsept karşılaştırması. Marka uyumu, hedef kitle uyumu, özgünlük ve uygulanabilirlik puanları kişi başına saklanır. Ekip, eşit ağırlıklı ortalamaları inceleyip seçimini gerekçelendirebilir.
 - Proje detayındaki Yaratıcı denemeler alanında hipotez, iki varyant, başarı olayı ve minimum gözlem hedefi kaydedilir. Sonuçlar başarı oranlarını ve yüzde puanı farkını gösterir. Karşılaştırma betimseldir ve istatistiksel anlamlılık testi yapmaz. Denemeler proje ve çalışma alanı yedeklerine dahildir.
+- Yaratıcı teslim dosyası, deneme hipotezlerini, varyantları, gözlem sayılarını ve sonuçları bir araya getirir. Aynı kayıtlar Markdown çıktısına da eklenir.
 - `src/api.ts` içinde gecikmeli, asenkron sahte REST/JSON servisi; veriler `localStorage` içinde, demo oturumu `sessionStorage` içinde tutulur
 
 Yeni projeler ve görev değişiklikleri tarayıcıda saklanır. Başlangıç projeleri ilk açılışta örnek veri olarak yüklenir. Giriş, hesap ve OTP adımları prototip akışıdır. SMS gönderilmez, telefon numarası teyit edilmez. Hukuk metinleri örnek amaçlıdır ve gerçek ürün için düzenlenmelidir. Demo hesap parolaları bu tarayıcıda PBKDF2 özeti olarak saklanır.

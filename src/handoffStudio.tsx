@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { ArrowDownToLine, ArrowRight, CalendarDays, Check, CheckCheck, CheckCircle2, CircleAlert, FileDown, FileText, LoaderCircle, Printer, Sparkles } from 'lucide-react'
 import { api, type SavedCreativeBrief } from './api'
 import type { BrandMemory, ConceptBranch } from './creativeUtils'
@@ -7,6 +8,7 @@ import type { FeedbackEntry } from './feedbackUtils'
 import { buildHandoffMarkdown, type HandoffCheck } from './handoffUtils'
 import type { ReferenceItem } from './referenceUtils'
 import type { Project } from './types'
+import { describeExperimentEvidence } from './experimentEvidence'
 
 export function HandoffStudio({ projects }: { projects: Project[] }) {
   const [projectId, setProjectId] = useState(projects[0]?.id ?? '')
@@ -73,6 +75,17 @@ export function HandoffStudio({ projects }: { projects: Project[] }) {
           <section className="handoff-block handoff-reference-block"><div className="handoff-block-title"><span>04</span><div><div className="eyebrow">GÖRSEL KEŞİF</div><h3>Referanslar <span>{references.length}</span></h3></div></div>{references.length ? <div className="handoff-reference-grid">{references.slice(0,4).map(reference=><article key={reference.id}><img src={reference.imageUrl} alt={reference.title} loading="lazy" referrerPolicy="no-referrer"/><div><span>{reference.category}</span><b>{reference.title}</b><small>{reference.reason}</small></div></article>)}</div> : <p className="handoff-muted">Teslim dosyasına eklenmiş görsel referans yok.</p>}</section>
           <section className="handoff-block handoff-feedback-block"><div className="handoff-block-title"><span>05</span><div><div className="eyebrow">GERİ BİLDİRİM</div><h3>Kararlar ve aksiyonlar</h3></div></div>{feedback.length ? <div className="handoff-feedback-list">{feedback.slice(0,5).map(entry=><div key={entry.id}><span className={`handoff-feedback-status ${entry.status==='Karara bağlandı'?'done':entry.status==='Göreve aktarıldı'?'tasked':''}`}>{entry.status==='Göreve aktarıldı'?<ArrowDownToLine size={11}/>:entry.status==='Karara bağlandı'?<Check size={11}/>:<Sparkles size={11}/>} {entry.kind}</span><p>“{entry.quote}”</p><small>{entry.nextStep}</small></div>)}</div> : <p className="handoff-muted">Henüz geri bildirim kararı kaydedilmemiş.</p>}</section>
           <section className="handoff-block handoff-task-block"><div className="handoff-block-title"><span>06</span><div><div className="eyebrow">UYGULAMA PLANI</div><h3>Açık görevler</h3></div><span className="handoff-task-count">{openTasks.length}</span></div>{openTasks.length ? <ul>{openTasks.slice(0,6).map(task=><li key={task.id}><span/><b>{task.title}</b><time>{new Date(`${task.due}T00:00:00`).toLocaleDateString('tr-TR',{day:'numeric',month:'short'})}</time></li>)}</ul> : <p className="handoff-muted">Açık görev görünmüyor. <CheckCheck size={12}/></p>}<a className="handoff-board-link" href={`/projects/${project.id}/board`}>Görev panosuna git <ArrowRight size={12}/></a></section>
+          <section className="handoff-block"><div className="handoff-block-title"><span>07</span><div><div className="eyebrow">ÖLÇÜM VE ÖĞRENİM</div><h3>Yaratıcı deneme kanıtları</h3></div></div>
+            {project.creativeExperiments?.length ? project.creativeExperiments.map(experiment => {
+              const evidence = describeExperimentEvidence(experiment)
+              return <div className="handoff-selected-branch" key={experiment.id}><h4>{experiment.title}</h4><p>{experiment.hypothesis}</p><small>{experiment.metric} · {evidence.status}</small>
+                <p>A · {experiment.variantA} / B · {experiment.variantB}</p>{evidence.measurements && <p>{evidence.measurements}</p>}
+                {experiment.result?.observation && <div><b>Gözlem</b><span>{experiment.result.observation}</span></div>}
+              </div>
+            }) : <p className="handoff-muted">Henüz yaratıcı deneme kaydı yok.</p>}
+            {Boolean(project.creativeExperiments?.length) && <small>Ölçümler betimseldir. İstatistiksel anlamlılık testi yapılmamıştır.</small>}
+            <Link className="handoff-board-link" to={`/projects/${project.id}/experiments`}>Denemeleri aç <ArrowRight size={12}/></Link>
+          </section>
         </div><footer className="handoff-document-footer"><span>Hazırlayan Piksel Studio</span><span>{new Date().toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric'})}</span></footer>
       </article>
     </> : <div className="panel handoff-empty"><FileText size={22}/><b>Bir proje seç</b><span>Seçtiğin projenin fikir, referans ve karar kayıtları burada birleşecek.</span></div>}
