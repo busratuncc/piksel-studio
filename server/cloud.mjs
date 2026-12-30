@@ -7,6 +7,10 @@ const hash = value => createHash('sha256').update(value).digest('hex')
 const record = value => Boolean(value && typeof value === 'object' && !Array.isArray(value))
 const validBackup = value => record(value) && value.app === 'Piksel Studio' && value.formatVersion === 2 && typeof value.exportedAt === 'string' && record(value.data) && sections.every(key => Array.isArray(value.data[key]) && value.data[key].every(record)) && value.data.projects.every(project => typeof project.id === 'string' && typeof project.name === 'string' && Array.isArray(project.tasks))
 const reply = (res, status, value) => { res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); res.end(JSON.stringify(value)) }
+const rememberCurrent = account => {
+  if (!account.backup || !account.revision) return
+  account.history = [{ revision: account.revision, backup: account.backup, updatedAt: account.updatedAt || null }, ...(account.history || []).filter(item => item.revision !== account.revision)].slice(0, 5)
+}
 
 async function readBody(req) {
   const chunks = []; let size = 0
@@ -58,7 +62,7 @@ export function createCloudService({ dataFile, sendCode, allowedOrigins = [], no
         await serial(async () => { const data = await load(); const time = now(); for (const [key, session] of Object.entries(data.sessions)) if (session.expiresAt <= time) delete data.sessions[key]; const accountKey = hash(challenge.email); if (!data.accounts[accountKey]) data.accounts[accountKey] = { email: challenge.email, revision: 0, backup: null }; data.sessions[hash(token)] = { email: challenge.email, expiresAt: time + 24 * 60 * 60_000 }; await persist(data) })
         reply(res, 200, { token, email: challenge.email, expiresInSeconds: 86400 }); return true
       }
-      if (path === '/api/cloud/workspace' || path === '/api/cloud/logout') {
+      if (['/api/cloud/workspace', '/api/cloud/logout', '/api/cloud/history', '/api/cloud/history/restore'].includes(path)) {
         const result = await serial(async () => {
           const data = await load(); const email = sessionEmail(req, data)
           if (!email) return [401, { error: 'Bulut oturumu sona erdi. Tekrar doğrula.' }]
@@ -66,11 +70,21 @@ export function createCloudService({ dataFile, sendCode, allowedOrigins = [], no
           if (!account) return [401, { error: 'Bulut hesabı bulunamadı.' }]
           if (path === '/api/cloud/logout' && req.method === 'POST') { const token = req.headers.authorization.slice(7); delete data.sessions[hash(token)]; await persist(data); return [200, { ok: true }] }
           if (path === '/api/cloud/workspace' && req.method === 'GET') return [200, { revision: account.revision, backup: account.backup, updatedAt: account.updatedAt || null }]
+          if (path === '/api/cloud/history' && req.method === 'GET') return [200, { history: (account.history || []).map(item => ({ revision: item.revision, updatedAt: item.updatedAt, projectCount: item.backup.data.projects.length })) }]
+          if (path === '/api/cloud/history/restore' && req.method === 'POST') {
+            const input = await readBody(req)
+            if (!Number.isSafeInteger(input.expectedRevision) || !Number.isSafeInteger(input.revision) || input.revision < 1) return [400, { error: 'Sürüm bilgisi geçersiz.' }]
+            if (input.expectedRevision !== account.revision) return [409, { error: 'Sunucuda daha yeni bir sürüm var. Önce bulut durumunu yenile.', revision: account.revision }]
+            const previous = (account.history || []).find(item => item.revision === input.revision)
+            if (!previous) return [404, { error: 'Geçmiş sürüm bulunamadı.' }]
+            rememberCurrent(account); account.backup = previous.backup; account.revision++; account.updatedAt = new Date(now()).toISOString(); await persist(data)
+            return [200, { revision: account.revision, updatedAt: account.updatedAt }]
+          }
           if (path === '/api/cloud/workspace' && req.method === 'PUT') {
             const input = await readBody(req)
             if (!Number.isSafeInteger(input.expectedRevision) || !validBackup(input.backup)) return [400, { error: 'Yedek veya sürüm bilgisi geçersiz.' }]
             if (input.expectedRevision !== account.revision) return [409, { error: 'Sunucuda daha yeni bir sürüm var. Önce bulut durumunu yenile.', revision: account.revision }]
-            account.backup = input.backup; account.revision++; account.updatedAt = new Date(now()).toISOString(); await persist(data)
+            rememberCurrent(account); account.backup = input.backup; account.revision++; account.updatedAt = new Date(now()).toISOString(); await persist(data)
             return [200, { revision: account.revision, updatedAt: account.updatedAt }]
           }
           return [404, { error: 'İstek bulunamadı.' }]

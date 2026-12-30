@@ -3,6 +3,7 @@ import { validateWorkspaceBackup, type WorkspaceBackup } from './workspaceBackup
 
 export type CloudSession = { token: string; email: string }
 export type CloudWorkspace = { revision: number; backup: WorkspaceBackup | null; updatedAt: string | null }
+export type CloudHistoryItem = { revision: number; updatedAt: string | null; projectCount: number }
 const sessionKey = 'piksel-cloud-session-v1'
 
 function endpoint() {
@@ -36,4 +37,6 @@ export async function getCloudWorkspace(token: string): Promise<CloudWorkspace> 
   return { ...result, backup: result.backup === null ? null : validateWorkspaceBackup(result.backup) }
 }
 export const putCloudWorkspace = (token: string, expectedRevision: number, backup: WorkspaceBackup) => request<{ revision: number; updatedAt: string }>('workspace', 'PUT', { expectedRevision, backup }, token)
+export const getCloudHistory = async (token: string) => (await request<{ history: CloudHistoryItem[] }>('history', 'GET', undefined, token)).history
+export const restoreCloudRevision = (token: string, expectedRevision: number, revision: number) => request<{ revision: number; updatedAt: string }>('history/restore', 'POST', { expectedRevision, revision }, token)
 export const logoutCloud = (token: string) => request<{ ok: true }>('logout', 'POST', undefined, token)

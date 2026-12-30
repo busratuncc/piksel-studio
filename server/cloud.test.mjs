@@ -57,3 +57,25 @@ test('codes expire, cannot be reused and have an attempt limit', async () => {
     assert.equal((await f.call('verify', 'POST', { challengeId: expiring, code: f.codes.get('b@example.test') })).status, 400)
   } finally { await f.close() }
 })
+
+test('cloud history retains five prior revisions and restores as a new revision', async () => {
+  const f = await fixture()
+  try {
+    const token = await f.login('history@example.test'), other = await f.login('other@example.test')
+    const version = n => ({ ...backup, data: { ...backup.data, projects: [{ id: 'p', name: `Version ${n}`, tasks: [] }] } })
+    for (let revision = 0; revision < 7; revision++) {
+      assert.equal((await f.call('workspace', 'PUT', { expectedRevision: revision, backup: version(revision + 1) }, token)).status, 200)
+    }
+    const history = (await f.call('history', 'GET', undefined, token)).body.history
+    assert.deepEqual(history.map(item => item.revision), [6, 5, 4, 3, 2])
+    assert.equal(history[0].projectCount, 1)
+    assert.deepEqual((await f.call('history', 'GET', undefined, other)).body.history, [])
+    assert.equal((await f.call('history')).status, 401)
+    assert.equal((await f.call('history/restore', 'POST', { expectedRevision: 6, revision: 3 }, token)).status, 409)
+    assert.equal((await f.call('history/restore', 'POST', { expectedRevision: 7, revision: 1 }, token)).status, 404)
+    assert.equal((await f.call('history/restore', 'POST', { expectedRevision: 7, revision: 3 }, token)).body.revision, 8)
+    const current = (await f.call('workspace', 'GET', undefined, token)).body
+    assert.equal(current.backup.data.projects[0].name, 'Version 3')
+    assert.equal((await f.call('history', 'GET', undefined, token)).body.history[0].revision, 7)
+  } finally { await f.close() }
+})

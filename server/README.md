@@ -22,4 +22,6 @@ Node.js servisi giriş e-postası kodlarını ve isteğe bağlı bulut yedeği e
 
 Bulut alanı doğrulanmış e-posta başına ayrıdır. Eşitleme tam çalışma alanı yedeğini taşır. Sürüm numarası uyuşmazsa sunucu yazmayı reddeder ve kullanıcıdan durumu yenilemesini ister. Otomatik birleştirme yapılmaz. Mevcut yerel giriş ve demo SMS akışları değişmedi.
 
+Sunucu her hesap için son beş önceki bulut sürümünü saklar. Raporlar ekranından bir sürüm geri getirildiğinde yeni bir bulut sürümü oluşturulur. Cihazdaki veriler ancak ayrıca cihaza indirme işlemi onaylanırsa değişir. Eski sürümler saklama sınırı aşıldığında silinir.
+
 Bu dosya tabanlı servis tek süreç için tasarlanmıştır. Birden fazla sunucu süreci, ortak ekip üyeliği veya yüksek trafik için işlemsel bir veritabanı, paylaşılan hız sınırı deposu ve ek güvenlik incelemesi gerekir. Oturum belirteci tarayıcı oturum depolamasında tutulur ve 24 saat sonra sona erer. Üretime çıkmadan önce HTTPS, erişim denetimi, veri saklama ve silme süreçlerini değerlendir.
