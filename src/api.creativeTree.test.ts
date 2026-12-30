@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { api } from './api'
 import { generateConceptBranches, generateCreativeDirection, type CreativeBriefInput } from './creativeUtils'
+import { briefCoverageSignature, summarizeBriefCoverage } from './briefCoverage'
 
 class MemoryStorage implements Storage {
   private values = new Map<string, string>()
@@ -56,6 +57,14 @@ describe('creative tree API', () => {
     expect(await api.getConceptBranches(brief.id)).toEqual(decided)
 
     const selected = decided.find(branch => branch.selected)!
+    const signature = briefCoverageSignature(brief, selected, brief.brandMemory)
+    const reviewed = await api.saveBriefCoverage(brief.id, selected.id, 'ece@example.com', [
+      { criterion: 'audience', status: 'aligned', evidence: 'Kahve meraklıları tadıma katılıyor.' }
+    ], signature)
+    expect(summarizeBriefCoverage(brief, reviewed.find(branch => branch.id === selected.id)!, brief.brandMemory).aligned).toBe(1)
+    await expect(api.saveBriefCoverage(brief.id, selected.id, 'ece@example.com', [
+      { criterion: 'audience', status: 'aligned', evidence: 'Kahve meraklıları tadıma katılıyor.' }
+    ], 'stale')).rejects.toThrow('Konsept değişti.')
     const forked = await api.forkConceptBranch(brief.id, selected.id, {
       title: 'Gece kahve pazarı', concept: 'Katılımcılar gece pazarında kahvelerini harmanlar.',
       visual: 'Fenerlerle aydınlanan ortak bir tadım masası.', constraint: 'Bağlamı değiştir',
@@ -73,5 +82,6 @@ describe('creative tree API', () => {
     await expect(api.refineConceptBranch('other-brief', selected.id, { concept: 'Yeni bir konsept önerisi', visual: 'Yeni bir görsel önerisi' })).rejects.toThrow()
     const refined = await api.refineConceptBranch(brief.id, selected.id, { concept: 'Yerel üreticilerin hikâyelerini anlatan seri.', visual: 'Seramik dokularla oluşturulan yakın planlar.' })
     expect(refined.find(branch => branch.id === selected.id)).toMatchObject({ selected: false, votes: [], assessments: [], decisionNote: '' })
+    expect(summarizeBriefCoverage(brief, refined.find(branch => branch.id === selected.id)!, brief.brandMemory).stale).toBe(true)
   })
 })

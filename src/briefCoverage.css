@@ -1,0 +1,16 @@
+.brief-coverage{margin-top:10px;padding:9px;border:1px solid #dfe4d3;border-radius:6px;font-size:11px;display:grid;gap:4px;overflow-wrap:anywhere}
+.brief-coverage header{display:flex;align-items:center;gap:5px;color:#60733d}
+.brief-coverage p,.brief-coverage small{margin:0;color:#707668;line-height:1.5}
+.brief-coverage button{justify-self:start}
+.brief-coverage form,.brief-coverage fieldset,.brief-coverage label{display:grid;gap:5px;min-width:0}
+.brief-coverage form{margin-top:5px;gap:8px}
+.brief-coverage fieldset{border:1px solid #dfe4d3;border-radius:5px;padding:7px;margin:0}
+.brief-coverage legend,.brief-coverage label{font-weight:600}
+.brief-coverage select,.brief-coverage textarea{width:100%;min-width:0;padding:6px;border:1px solid #dce0d0;border-radius:4px;background:#fff;color:#41463a;font:inherit}
+.brief-coverage form>div{display:flex;gap:5px;flex-wrap:wrap}
+.brief-coverage .button{font-size:10px}
+.brief-coverage [role=alert]{color:#a34c37}
+.brief-coverage-summary{margin-top:8px;font-size:10px;line-height:1.5;overflow-wrap:anywhere}
+.brief-coverage-summary p{margin:3px 0}
+[data-theme=dark] .brief-coverage,[data-theme=dark] .brief-coverage fieldset,[data-theme=dark] .brief-coverage select,[data-theme=dark] .brief-coverage textarea{background:#292d24;color:#e0e4d6;border-color:#424838}
+[data-theme=dark] .brief-coverage p,[data-theme=dark] .brief-coverage small{color:#aeb7a3}

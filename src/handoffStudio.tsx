@@ -12,6 +12,8 @@ import { describeExperimentEvidence } from './experimentEvidence'
 import { buildHandoffDecisions, summarizeHandoffDecisions } from './handoffDecisions'
 import './handoffDecisions.css'
 import { ConceptLineage } from './ConceptForkForm'
+import { BriefCoverageSummary } from './BriefCoveragePanel'
+import { summarizeBriefCoverage } from './briefCoverage'
 
 export function HandoffStudio({ projects }: { projects: Project[] }) {
   const [projectId, setProjectId] = useState(projects[0]?.id ?? '')
@@ -44,6 +46,10 @@ export function HandoffStudio({ projects }: { projects: Project[] }) {
   }, [projectId])
   const brief = briefs[0]
   const selectedBranches = useMemo(() => branches.filter(branch => branch.selected), [branches])
+  const uncovered = selectedBranches.filter(branch => {
+    const source = briefs.find(item => item.id === branch.briefId)
+    return !source || !summarizeBriefCoverage(source, branch, source.brandMemory).complete
+  })
   const decisionRecords = useMemo(() => project ? buildHandoffDecisions({ project, decisions, briefs, branches }) : [], [project, decisions, briefs, branches])
   const decisionSummary = summarizeHandoffDecisions(decisionRecords)
   const progress = project?.tasks.length ? Math.round(project.tasks.filter(task => task.status === 'Tamamlandı').length / project.tasks.length * 100) : 0
@@ -53,6 +59,12 @@ export function HandoffStudio({ projects }: { projects: Project[] }) {
     { id: 'brand', title: 'Marka hafızası', detail: memory?.promise?.trim() && (memory.palette?.length ?? 0) >= 2 ? 'Marka vaadi ve renk paleti hazır.' : 'Marka vaadi ile en az iki renk ekle.', complete: Boolean(memory?.promise?.trim() && (memory.palette?.length ?? 0) >= 2), href: '/idea-studio' },
     { id: 'brief', title: 'Yaratıcı brief', detail: brief ? 'Kaydedilmiş fikir yönü bulundu.' : 'Bir fikir yönü oluşturup atölye arşivine kaydet.', complete: Boolean(brief), href: '/idea-studio' },
     { id: 'decision', title: 'Ekip kararı', detail: selectedBranches.length ? `${selectedBranches.length} konsept yönü seçildi.` : 'Fikir ağacında bir yön seç ve gerekçesini kaydet.', complete: selectedBranches.length > 0, href: '/idea-studio' },
+    ...(selectedBranches.length ? [{
+      id: 'brief-coverage', title: 'Brief uyumu',
+      detail: uncovered.length ? `${uncovered.length} seçili yönün brief incelemesi eksik veya geliştirme bekliyor.` : 'Seçili yönlerin brief maddeleri incelendi.',
+      complete: uncovered.length === 0,
+      href: `/idea-studio?project=${encodeURIComponent(project.id)}&brief=${encodeURIComponent((uncovered[0] ?? selectedBranches[0]).briefId)}`
+    }] : []),
     { id: 'decision-log', title: 'Karar dayanakları', detail: !decisionRecords.length ? 'Karar günlüğüne proje kararlarını ekle.' : `${decisionSummary.pending} bekleyen karar · ${decisionSummary.missingEvidence} eksik yaratıcı dayanak · ${decisionSummary.unresolved} bulunamayan bağlantı.`, complete: decisionSummary.complete, href: `/projects/${project.id}/decisions` },
     ...(decisionRecords.some(record => record.decision.status === 'Kabul edildi') ? [{
       id: 'evidence-review', title: 'Dayanak incelemesi',
@@ -69,7 +81,7 @@ export function HandoffStudio({ projects }: { projects: Project[] }) {
   const readinessScore = readinessChecks.length ? Math.round(readyCount / readinessChecks.length * 100) : 0
   const downloadMarkdown = () => {
     if (!project || loading || loadError || project.id !== projectId) return
-    const markdown = buildHandoffMarkdown({ project, memory, brief, selectedBranches, branches, references, feedback, checks: readinessChecks, decisions: decisionRecords })
+    const markdown = buildHandoffMarkdown({ project, memory, brief, briefs, selectedBranches, branches, references, feedback, checks: readinessChecks, decisions: decisionRecords })
     const url = URL.createObjectURL(new Blob([markdown], { type: 'text/markdown;charset=utf-8' }))
     const anchor = document.createElement('a'); anchor.href = url; anchor.download = `${project.name.toLocaleLowerCase('tr-TR').replace(/[^a-z0-9]+/g, '-')}-yaratici-teslim.md`; anchor.click(); URL.revokeObjectURL(url)
     setExported(true)
@@ -84,7 +96,7 @@ export function HandoffStudio({ projects }: { projects: Project[] }) {
         <div className="handoff-stat-row"><div><span>İLERLEME</span><b>%{progress}</b><i><span style={{width:`${progress}%`}}/></i></div><div><span>GÖREV</span><b>{project.tasks.length.toString().padStart(2,'0')}</b><small>{openTasks.length} açık</small></div><div><span>REFERANS</span><b>{references.length.toString().padStart(2,'0')}</b><small>görsel araştırma</small></div><div><span>KARAR</span><b>{feedback.filter(item => item.status==='Karara bağlandı').length.toString().padStart(2,'0')}</b><small>{feedback.length} geri bildirim</small></div></div>
         <div className="handoff-content-grid"><section className="handoff-block handoff-brand-block"><div className="handoff-block-title"><span>01</span><div><div className="eyebrow">MARKA YÖNÜ</div><h3>Marka hafızası</h3></div></div>{memory ? <><p className="handoff-promise">{memory.promise || 'Marka vaadi henüz yazılmamış.'}</p><div className="handoff-voice-tags">{memory.voiceWords.map(word=><span key={word}>{word}</span>)}</div><div className="handoff-colors">{memory.palette.map(color=><span key={color} title={color} style={{backgroundColor:color}}><small>{color}</small></span>)}</div>{memory.avoidWords.length>0&&<div className="handoff-avoid"><b>Kaçınılacak ifadeler</b><span>{memory.avoidWords.join(' · ')}</span></div>}</> : <p className="handoff-muted">Bu proje için marka hafızası kaydı bulunmuyor.</p>}</section>
           <section className="handoff-block"><div className="handoff-block-title"><span>02</span><div><div className="eyebrow">YARATICI YÖN</div><h3>Fikir Atölyesi</h3></div><Sparkles size={15}/></div>{brief ? <><h4>{brief.title}</h4><p>{brief.concept}</p><blockquote>{brief.message}</blockquote><small>{brief.tone} · {brief.goal}</small></> : <p className="handoff-muted">Bu proje için kaydedilmiş bir fikir brief’i bulunmuyor.</p>}</section>
-          <section className="handoff-block handoff-decision-block"><div className="handoff-block-title"><span>03</span><div><div className="eyebrow">EKİP KARARI</div><h3>Seçilen konsept</h3></div><CheckCheck size={15}/></div>{selectedBranches.length ? selectedBranches.map(branch=><div className="handoff-selected-branch" key={branch.id}><h4>{branch.title}</h4><ConceptLineage branch={branch} branches={branches}/><p>{branch.concept}</p><div><b>Karar gerekçesi</b><span>{branch.decisionNote}</span></div></div>) : <p className="handoff-muted">Henüz seçilmiş bir fikir kolu yok.</p>}</section>
+          <section className="handoff-block handoff-decision-block"><div className="handoff-block-title"><span>03</span><div><div className="eyebrow">EKİP KARARI</div><h3>Seçilen konsept</h3></div><CheckCheck size={15}/></div>{selectedBranches.length ? selectedBranches.map(branch=><div className="handoff-selected-branch" key={branch.id}><h4>{branch.title}</h4><ConceptLineage branch={branch} branches={branches}/><BriefCoverageSummary brief={briefs.find(item => item.id === branch.briefId)} branch={branch}/><p>{branch.concept}</p><div><b>Karar gerekçesi</b><span>{branch.decisionNote}</span></div></div>) : <p className="handoff-muted">Henüz seçilmiş bir fikir kolu yok.</p>}</section>
           <section className="handoff-block handoff-reference-block"><div className="handoff-block-title"><span>04</span><div><div className="eyebrow">GÖRSEL KEŞİF</div><h3>Referanslar <span>{references.length}</span></h3></div></div>{references.length ? <div className="handoff-reference-grid">{references.slice(0,4).map(reference=><article key={reference.id}><img src={reference.imageUrl} alt={reference.title} loading="lazy" referrerPolicy="no-referrer"/><div><span>{reference.category}</span><b>{reference.title}</b><small>{reference.reason}</small></div></article>)}</div> : <p className="handoff-muted">Teslim dosyasına eklenmiş görsel referans yok.</p>}</section>
           <section className="handoff-block handoff-feedback-block"><div className="handoff-block-title"><span>05</span><div><div className="eyebrow">GERİ BİLDİRİM</div><h3>Kararlar ve aksiyonlar</h3></div></div>{feedback.length ? <div className="handoff-feedback-list">{feedback.slice(0,5).map(entry=><div key={entry.id}><span className={`handoff-feedback-status ${entry.status==='Karara bağlandı'?'done':entry.status==='Göreve aktarıldı'?'tasked':''}`}>{entry.status==='Göreve aktarıldı'?<ArrowDownToLine size={11}/>:entry.status==='Karara bağlandı'?<Check size={11}/>:<Sparkles size={11}/>} {entry.kind}</span><p>“{entry.quote}”</p><small>{entry.nextStep}</small></div>)}</div> : <p className="handoff-muted">Henüz geri bildirim kararı kaydedilmemiş.</p>}</section>
           <section className="handoff-block handoff-task-block"><div className="handoff-block-title"><span>06</span><div><div className="eyebrow">UYGULAMA PLANI</div><h3>Açık görevler</h3></div><span className="handoff-task-count">{openTasks.length}</span></div>{openTasks.length ? <ul>{openTasks.slice(0,6).map(task=><li key={task.id}><span/><b>{task.title}</b><time>{new Date(`${task.due}T00:00:00`).toLocaleDateString('tr-TR',{day:'numeric',month:'short'})}</time></li>)}</ul> : <p className="handoff-muted">Açık görev görünmüyor. <CheckCheck size={12}/></p>}<a className="handoff-board-link" href={`/projects/${project.id}/board`}>Görev panosuna git <ArrowRight size={12}/></a></section>

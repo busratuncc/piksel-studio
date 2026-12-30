@@ -33,6 +33,10 @@ export type BrandMemoryInput = Omit<BrandMemory, 'updatedAt'>
 export const creativeConstraints = ['Tersine çevir', 'Tek öğeye indir', 'Katılım ekle', 'Bağlamı değiştir'] as const
 export type CreativeConstraint = typeof creativeConstraints[number]
 
+export type BriefCriterion = 'audience' | 'challenge' | 'goal' | 'tone' | 'promise'
+export type BriefCoverageEntry = { criterion: BriefCriterion; status: 'aligned' | 'needs-work'; evidence: string }
+export type BriefCoverageReview = { reviewer: string; entries: BriefCoverageEntry[]; signature: string; reviewedAt: string }
+
 export type ConceptBranch = {
   id: string
   briefId: string
@@ -47,6 +51,7 @@ export type ConceptBranch = {
   createdAt: string
   assessments?: ConceptAssessment[]
   fork?: { parentId: string; constraint: CreativeConstraint; rationale: string }
+  briefCoverage?: BriefCoverageReview
 }
 
 export const assessmentCriteria = ['brandFit', 'audienceFit', 'originality', 'feasibility'] as const

@@ -8,6 +8,8 @@ import { addDecisionActivity, getDecisionImpact } from './decisionImpact'
 import { captureDecisionEvidence } from './decisionCheckpoint'
 import { validateConceptRefinement } from './conceptDistinctiveness'
 import { validateConceptFork, type ConceptForkDraft } from './conceptFork'
+import { briefCoverageSignature, validateBriefCoverage } from './briefCoverage'
+import type { BriefCoverageEntry } from './creativeUtils'
 import { validateProjectList } from './projectBackup'
 import { validateWorkspaceBackup, type WorkspaceBackup } from './workspaceBackup'
 import { validateExperimentPlan, validateExperimentResult, type CreativeExperiment, type ExperimentPlan, type ExperimentResult } from './creativeExperiment'
@@ -496,6 +498,22 @@ export const api = {
     const created = drafts.map(draft => ({ ...draft, id: crypto.randomUUID(), briefId, votes: [], selected: false, decisionNote: '', createdAt: new Date().toISOString() }))
     localStorage.setItem(BRANCH_KEY, JSON.stringify([...created, ...branches]))
     return structuredClone(created)
+  },
+  async saveBriefCoverage(briefId: string, branchId: string, reviewer: string, entries: BriefCoverageEntry[], expectedSignature: string): Promise<ConceptBranch[]> {
+    await wait(180)
+    const brief = readBriefs().find(item => item.id === briefId)
+    const branches = readBranches()
+    const branch = branches.find(item => item.id === branchId && item.briefId === briefId)
+    if (!brief || !branch) throw new Error('Brief veya konsept bulunamadı.')
+    if (reviewer.trim().length < 2) throw new Error('İnceleyen kişi belirtilmeli.')
+    const error = validateBriefCoverage(entries, brief, brief.brandMemory)
+    if (error) throw new Error(error)
+    const signature = briefCoverageSignature(brief, branch, brief.brandMemory)
+    if (signature !== expectedSignature) throw new Error('Konsept değişti. Güncel brief ile tekrar incele.')
+    const briefCoverage = { reviewer: reviewer.trim(), entries: entries.map(entry => ({ ...entry, evidence: entry.evidence.trim() })), signature, reviewedAt: new Date().toISOString() }
+    const next = branches.map(item => item.id === branchId && item.briefId === briefId ? { ...item, briefCoverage } : item)
+    localStorage.setItem(BRANCH_KEY, JSON.stringify(next))
+    return structuredClone(next.filter(item => item.briefId === briefId))
   },
   async forkConceptBranch(briefId: string, branchId: string, draft: ConceptForkDraft): Promise<ConceptBranch[]> {
     await wait(200)

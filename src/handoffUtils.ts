@@ -5,11 +5,12 @@ import type { Project } from './types'
 import type { BrandMemory, ConceptBranch } from './creativeUtils'
 import { buildExperimentEvidenceMarkdown } from './experimentEvidence'
 import { buildHandoffDecisionMarkdown, type HandoffDecision } from './handoffDecisions'
+import { briefCoverageMarkdown } from './briefCoverage'
 
 export type HandoffCheck = { id: string; title: string; detail: string; complete: boolean; href: string }
 
-export function buildHandoffMarkdown(input: { project: Project; memory?: BrandMemory; brief?: SavedCreativeBrief; selectedBranches: Array<Pick<ConceptBranch, 'title' | 'concept' | 'decisionNote' | 'fork'>>; branches?: ConceptBranch[]; references: ReferenceItem[]; feedback: FeedbackEntry[]; checks?: HandoffCheck[]; decisions?: HandoffDecision[] }): string {
-  const { project, memory, brief, selectedBranches, branches = [], references, feedback, checks = [], decisions = [] } = input
+export function buildHandoffMarkdown(input: { project: Project; memory?: BrandMemory; brief?: SavedCreativeBrief; briefs?: SavedCreativeBrief[]; selectedBranches: ConceptBranch[]; branches?: ConceptBranch[]; references: ReferenceItem[]; feedback: FeedbackEntry[]; checks?: HandoffCheck[]; decisions?: HandoffDecision[] }): string {
+  const { project, memory, brief, briefs = brief ? [brief] : [], selectedBranches, branches = [], references, feedback, checks = [], decisions = [] } = input
   const tasks = project.tasks
   const lines = [
     `# ${project.name} · Yaratıcı teslim dosyası`,
@@ -36,8 +37,12 @@ export function buildHandoffMarkdown(input: { project: Project; memory?: BrandMe
     brief ? `### ${brief.title}\n\n${brief.concept}\n\n**Ana mesaj:** ${brief.message}\n\n**Görsel dil:** ${brief.visual}` : 'Henüz kaydedilmiş bir fikir brief’i yok.',
     '',
     '## Seçilen konsept kolu',
-    ...selectedBranches.flatMap(branch => [`### ${branch.title}`, branch.concept, `**Karar gerekçesi:** ${branch.decisionNote}`,
-      ...(branch.fork ? [`**Kaynak yön:** ${branches.find(parent => parent.id === branch.fork?.parentId)?.title ?? 'Kaynak bulunamadı'}`, `**Yaratıcı kısıt:** ${branch.fork.constraint}`, `**Değişiklik gerekçesi:** ${branch.fork.rationale}`] : []), '']),
+    ...selectedBranches.flatMap(branch => {
+      const source = briefs.find(item => item.id === branch.briefId)
+      return [`### ${branch.title}`, branch.concept, `**Karar gerekçesi:** ${branch.decisionNote}`,
+      ...(source ? briefCoverageMarkdown(source, branch, source.brandMemory) : ['**Brief uyumu:** Kaynak brief bulunamadı.']),
+      ...(branch.fork ? [`**Kaynak yön:** ${branches.find(parent => parent.id === branch.fork?.parentId)?.title ?? 'Kaynak bulunamadı'}`, `**Yaratıcı kısıt:** ${branch.fork.constraint}`, `**Değişiklik gerekçesi:** ${branch.fork.rationale}`] : []), '']
+    }),
     ...(selectedBranches.length ? [] : ['Henüz karar verilmiş bir konsept kolu yok.', '']),
     ...buildHandoffDecisionMarkdown(decisions),
     ...buildExperimentEvidenceMarkdown(project.creativeExperiments ?? []),
