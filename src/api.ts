@@ -10,6 +10,8 @@ import { validateConceptRefinement } from './conceptDistinctiveness'
 import { validateConceptFork, type ConceptForkDraft } from './conceptFork'
 import { briefCoverageSignature, validateBriefCoverage } from './briefCoverage'
 import type { BriefCoverageEntry } from './creativeUtils'
+import { generateCreativeDirection } from './creativeUtils'
+import { validateBriefRevision, type BriefRevision } from './briefRevisions'
 import { validateProjectList } from './projectBackup'
 import { validateWorkspaceBackup, type WorkspaceBackup } from './workspaceBackup'
 import { validateExperimentPlan, validateExperimentResult, type CreativeExperiment, type ExperimentPlan, type ExperimentResult } from './creativeExperiment'
@@ -141,7 +143,7 @@ function scheduleRecurringFollowUp(project: Project, previous: Task, completed: 
   return true
 }
 
-export type SavedCreativeBrief = CreativeBriefInput & CreativeDirection & { id: string; createdAt: string; brandMemory?: BrandMemoryInput }
+export type SavedCreativeBrief = CreativeBriefInput & CreativeDirection & { id: string; createdAt: string; brandMemory?: BrandMemoryInput; revision?: BriefRevision }
 function validateDecisionEvidence(project: Project, links: { conceptBranchId?: string; experimentIds?: string[] }) {
   const briefIds = new Set(readBriefs().filter(brief => brief.brandMemory?.projectId === project.id).map(brief => brief.id))
   if (links.conceptBranchId && !readBranches().some(branch => branch.id === links.conceptBranchId && briefIds.has(branch.briefId))) throw new Error('Konsept bu projede bulunamadı.')
@@ -489,6 +491,23 @@ export const api = {
     const brief: SavedCreativeBrief = { ...input, id: crypto.randomUUID(), createdAt: new Date().toISOString() }
     localStorage.setItem(BRIEF_KEY, JSON.stringify([brief, ...readBriefs()]))
     return structuredClone(brief)
+  },
+  async createBriefRevision(parentId: string, input: CreativeBriefInput, note: string): Promise<SavedCreativeBrief> {
+    await wait(220)
+    const briefs = readBriefs()
+    const parent = briefs.find(item => item.id === parentId)
+    if (!parent) throw new Error('Kaynak brief bulunamadı.')
+    const error = validateBriefRevision(parent, input, note)
+    if (error) throw new Error(error)
+    const rootId = parent.revision?.rootId ?? parent.id
+    const number = Math.max(1, ...briefs.filter(item => item.id === rootId || item.revision?.rootId === rootId).map(item => item.revision?.number ?? 1)) + 1
+    const cleaned = { ...input, brand: input.brand.trim(), audience: input.audience.trim(), challenge: input.challenge.trim() }
+    const next: SavedCreativeBrief = {
+      ...cleaned, ...generateCreativeDirection(cleaned, parent.brandMemory), brandMemory: parent.brandMemory,
+      id: crypto.randomUUID(), createdAt: new Date().toISOString(), revision: { rootId, parentId, number, note: note.trim() }
+    }
+    localStorage.setItem(BRIEF_KEY, JSON.stringify([next, ...briefs]))
+    return structuredClone(next)
   },
   async getConceptBranches(briefId: string): Promise<ConceptBranch[]> { await wait(160); return structuredClone(readBranches().filter(branch => branch.briefId === briefId)) },
   async createConceptBranches(briefId: string, drafts: ConceptBranchDraft[]): Promise<ConceptBranch[]> {
