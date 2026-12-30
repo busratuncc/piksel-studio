@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { ArrowDownToLine, ArrowRight, Check, CheckCheck, CircleAlert, CircleHelp, LoaderCircle, MessageSquareQuote, Plus, Sparkles, ThumbsUp } from 'lucide-react'
 import { api } from './api'
 import { feedbackTaskTitle, localDateAfter, validateFeedback, type FeedbackEntry, type FeedbackKind } from './feedbackUtils'
@@ -8,7 +9,8 @@ const kinds: FeedbackKind[] = ['Revizyon', 'Soru', 'Onay', 'Risk']
 const kindIcon = (kind: FeedbackKind) => kind === 'Revizyon' ? <Sparkles size={13}/> : kind === 'Soru' ? <CircleHelp size={13}/> : kind === 'Onay' ? <ThumbsUp size={13}/> : <CircleAlert size={13}/>
 
 export function FeedbackStudio({ projects, userInitials, notify, onTasksChanged }: { projects: Project[]; userInitials: string; notify: (message: string, type?: 'success' | 'error') => void; onTasksChanged: () => Promise<void> }) {
-  const [projectId, setProjectId] = useState(projects[0]?.id ?? '')
+  const [params] = useSearchParams()
+  const [projectId, setProjectId] = useState(params.get('project') ?? projects[0]?.id ?? '')
   const [entries, setEntries] = useState<FeedbackEntry[]>([])
   const [loading, setLoading] = useState(false)
   const [quote, setQuote] = useState('')

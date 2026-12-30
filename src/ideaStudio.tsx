@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { ArrowRight, Check, Clipboard, Clock3, Lightbulb, LoaderCircle, Save, Sparkles, SwatchBook } from 'lucide-react'
 import { api, type SavedCreativeBrief } from './api'
 import { generateCreativeDirection, type BrandMemoryInput, type CreativeBriefInput, type CreativeDirection, type CreativeGoal, type CreativeTone } from './creativeUtils'
@@ -6,12 +7,15 @@ import { ConceptTree } from './conceptTree'
 import type { Project } from './types'
 
 export function IdeaStudio({ projects, userInitials, userEmail, notify, onTasksAdded }: { projects: Project[]; userInitials: string; userEmail: string; notify: (message: string, type?: 'success' | 'error') => void; onTasksAdded: () => Promise<void> }) {
+  const [params] = useSearchParams()
   const [brand, setBrand] = useState(''); const [audience, setAudience] = useState(''); const [challenge, setChallenge] = useState('')
-  const [tone, setTone] = useState<CreativeTone>('Cesur'); const [goal, setGoal] = useState<CreativeGoal>('Farkındalık'); const [projectId, setProjectId] = useState(projects[0]?.id ?? '')
+  const [tone, setTone] = useState<CreativeTone>('Cesur'); const [goal, setGoal] = useState<CreativeGoal>('Farkındalık'); const [projectId, setProjectId] = useState(params.get('project') ?? projects[0]?.id ?? '')
   const [direction, setDirection] = useState<CreativeDirection | null>(null); const [saving, setSaving] = useState(false); const [adding, setAdding] = useState(false); const [saved, setSaved] = useState<SavedCreativeBrief[]>([]); const [savedLoading, setSavedLoading] = useState(true); const [treeBrief, setTreeBrief] = useState<SavedCreativeBrief | null>(null)
   const [brandPromise, setBrandPromise] = useState(''); const [voiceWords, setVoiceWords] = useState(''); const [avoidWords, setAvoidWords] = useState(''); const [palette, setPalette] = useState(''); const [memorySaving, setMemorySaving] = useState(false); const [memorySavedAt, setMemorySavedAt] = useState(''); const [memoryError, setMemoryError] = useState('')
   useEffect(() => { if (!projects.some(project => project.id === projectId)) setProjectId(projects[0]?.id ?? '') }, [projects, projectId])
   useEffect(() => { let alive = true; api.getCreativeBriefs().then(items => { if (alive) setSaved(items) }).finally(() => { if (alive) setSavedLoading(false) }); return () => { alive = false } }, [])
+  const requestedBrief = params.get('brief')
+  useEffect(() => { if (requestedBrief && saved.length) { const found = saved.find(item => item.id === requestedBrief); if (found) setTreeBrief(found) } }, [requestedBrief, saved])
   useEffect(() => { if (!projectId) return; let alive = true; setBrandPromise(''); setVoiceWords(''); setAvoidWords(''); setPalette(''); setMemorySavedAt(''); api.getBrandMemory(projectId).then(memory => { if (!alive || !memory) return; setBrandPromise(memory.promise); setVoiceWords(memory.voiceWords.join(', ')); setAvoidWords(memory.avoidWords.join(', ')); setPalette(memory.palette.join(', ')); setMemorySavedAt(memory.updatedAt) }); return () => { alive = false } }, [projectId])
   const input: CreativeBriefInput = { brand, audience, challenge, tone, goal }
   const memory: BrandMemoryInput | undefined = brandPromise.trim() || voiceWords.trim() || avoidWords.trim() || palette.trim() ? { projectId, promise: brandPromise.trim(), voiceWords: voiceWords.split(',').map(item => item.trim()).filter(Boolean), avoidWords: avoidWords.split(',').map(item => item.trim()).filter(Boolean), palette: palette.split(',').map(item => item.trim().toUpperCase()).filter(Boolean) } : undefined

@@ -32,6 +32,7 @@ const ReviewStudio = lazy(() => import('./reviewStudio').then(module => ({ defau
 const ColorLab = lazy(() => import('./colorLab').then(module => ({ default: module.ColorLab })))
 const ProjectCharterPage = lazy(() => import('./projectCharter').then(module => ({ default: module.ProjectCharterPage })))
 const DeliveryScenarioPage = lazy(() => import('./DeliveryScenarioPage').then(module => ({ default: module.DeliveryScenarioPage })))
+const CreativeTracePage = lazy(() => import('./CreativeTracePage').then(module => ({ default: module.CreativeTracePage })))
 const CreativeExperimentsPage = lazy(() => import('./CreativeExperimentsPage').then(module => ({ default: module.CreativeExperimentsPage })))
 const DecisionLogPage = lazy(() => import('./decisionLog').then(module => ({ default: module.DecisionLogPage })))
 const ProjectRetrospectivePage = lazy(() => import('./retrospective').then(module => ({ default: module.ProjectRetrospectivePage })))
@@ -151,6 +152,7 @@ function App() {
           <Route path="/projects/:id/charter" element={<ProjectCharterPage notify={notify} />} />
           <Route path="/projects/:id/experiments" element={<CreativeExperimentsPage notify={notify} />} />
           <Route path="/projects/:id/scenario" element={<DeliveryScenarioPage onApplied={refresh} notify={notify} />} />
+          <Route path="/projects/:id/trace" element={<CreativeTracePage />} />
           <Route path="/projects/:id/decisions" element={<DecisionLogPage notify={notify} />} />
           <Route path="/projects/:id/retrospective" element={<ProjectRetrospectivePage notify={notify} />} />
           <Route path="/playbook" element={<PlaybookPage projects={projects} initials={currentUser.initials} onAdopted={refresh} notify={notify} />} />
@@ -381,6 +383,7 @@ function ProjectDetail({ projects, onTaskUpdated, onProjectUpdated, onProjectDel
     <section className="detail-summary"><div><span>TOPLAM GÖREV</span><b>{project.tasks.length.toString().padStart(2, '0')}</b></div><div><span>TAMAMLANAN</span><b>{project.tasks.filter(t => t.status === 'Tamamlandı').length.toString().padStart(2, '0')}</b></div><div className="detail-progress-summary"><span>PROJE İLERLEMESİ <b>%{pct}</b></span><div className="progress-track"><div className={`progress-fill ${project.color}`} style={{ width: `${pct}%` }} /></div></div><div className="detail-summary-date"><span>TESLİM TARİHİ</span><b>{fmt(project.deadline)}</b></div></section>
     <Link to={`/projects/${project.id}/charter`} className="charter-prompt"><span className="charter-prompt-icon"><Sparkles size={18}/></span><span><b>Proje pusulası</b><small>Hedefi, kitleyi ve başarı ölçütünü ekiple aynı sayfada tut.</small></span><span className="charter-prompt-action">{project.tasks.length ? 'Brief’i aç' : 'Başlangıcı netleştir'} <ArrowRight size={14}/></span></Link>
     <Link to={`/projects/${project.id}/experiments`} className="charter-prompt"><span className="charter-prompt-icon"><Lightbulb size={18}/></span><span><b>Yaratıcı denemeler</b><small>Hipotez kur, iki varyantı karşılaştır ve gözlem sonuçlarını kaydet.</small></span><span className="charter-prompt-action">Denemeleri aç <ArrowRight size={14}/></span></Link>
+    <Link to={`/projects/${project.id}/trace`} className="charter-prompt"><span className="charter-prompt-icon"><Link2 size={18}/></span><span><b>Yaratıcı karar haritası</b><small>Konsept, deneme, karar ve görevler arasındaki kayıtlı bağlantıları incele.</small></span><span className="charter-prompt-action">Haritayı aç <ArrowRight size={14}/></span></Link>
     <Link to={`/projects/${project.id}/scenario`} className="charter-prompt"><span className="charter-prompt-icon"><CalendarDays size={18}/></span><span><b>Teslim senaryosu</b><small>Bir gecikmenin bağlı görevlere ve teslim tarihine etkisini önceden hesapla.</small></span><span className="charter-prompt-action">Senaryo oluştur <ArrowRight size={14}/></span></Link>
     <Link to={`/projects/${project.id}/decisions`} className="charter-prompt decision-prompt"><span className="charter-prompt-icon"><FileText size={18}/></span><span><b>Karar günlüğü</b><small>Kapsam değişikliklerini gerekçesi, sorumlusu ve etkilenen görevleriyle kaydet.</small></span><span className="charter-prompt-action">Kararları gör <ArrowRight size={14}/></span></Link>
     <Link to={`/projects/${project.id}/retrospective`} className="charter-prompt retrospective-prompt"><span className="charter-prompt-icon"><Sparkles size={18}/></span><span><b>Proje kapanış değerlendirmesi</b><small>Sonuçları başlangıç hedefiyle karşılaştır ve öğrenimleri sonraki işe taşı.</small></span><span className="charter-prompt-action">Öğrenimleri kaydet <ArrowRight size={14}/></span></Link>
