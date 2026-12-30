@@ -137,6 +137,12 @@ function scheduleRecurringFollowUp(project: Project, previous: Task, completed: 
 }
 
 export type SavedCreativeBrief = CreativeBriefInput & CreativeDirection & { id: string; createdAt: string; brandMemory?: BrandMemoryInput }
+function validateDecisionEvidence(project: Project, links: { conceptBranchId?: string; experimentIds?: string[] }) {
+  const briefIds = new Set(readBriefs().filter(brief => brief.brandMemory?.projectId === project.id).map(brief => brief.id))
+  if (links.conceptBranchId && !readBranches().some(branch => branch.id === links.conceptBranchId && briefIds.has(branch.briefId))) throw new Error('Konsept bu projede bulunamadı.')
+  const ids = links.experimentIds ?? []
+  if (new Set(ids).size !== ids.length || ids.some(id => !project.creativeExperiments?.some(experiment => experiment.id === id))) throw new Error('Denemelerden biri bu projede bulunamadı.')
+}
 function readBriefs(): SavedCreativeBrief[] {
   try { const stored: unknown = JSON.parse(localStorage.getItem(BRIEF_KEY) || '[]'); return Array.isArray(stored) ? stored as SavedCreativeBrief[] : [] }
   catch { localStorage.removeItem(BRIEF_KEY); return [] }
@@ -274,7 +280,7 @@ export const api = {
     if (!read().some(project => project.id === projectId)) throw new Error('Proje bulunamadı.')
     return structuredClone(readDecisions().filter(item => item.projectId === projectId).sort((a, b) => b.createdAt.localeCompare(a.createdAt)))
   },
-  async createProjectDecision(input: { projectId: string; title: string; kind: ProjectDecisionKind; context: string; impact: string; owner: string; affectedTaskIds: string[] }): Promise<ProjectDecision[]> {
+  async createProjectDecision(input: { projectId: string; title: string; kind: ProjectDecisionKind; context: string; impact: string; owner: string; affectedTaskIds: string[]; conceptBranchId?: string; experimentIds?: string[] }): Promise<ProjectDecision[]> {
     await wait(220)
     const project = read().find(item => item.id === input.projectId)
     if (!project) throw new Error('Proje bulunamadı.')
@@ -283,11 +289,23 @@ export const api = {
     if (input.impact.trim().length < 5) throw new Error('Etkilenecek işi veya sonucu belirt.')
     if (input.owner.trim().length < 2) throw new Error('Karar sorumlusunu ekle.')
     if (new Set(input.affectedTaskIds).size !== input.affectedTaskIds.length || input.affectedTaskIds.some(id => !project.tasks.some(task => task.id === id))) throw new Error('Etkilenen görevlerden biri bu projede bulunamadı.')
+    validateDecisionEvidence(project, input)
     const now = new Date().toISOString()
     const item: ProjectDecision = { ...input, title: input.title.trim(), context: input.context.trim(), impact: input.impact.trim(), owner: input.owner.trim(), affectedTaskIds: [...input.affectedTaskIds], id: crypto.randomUUID(), status: 'Değerlendiriliyor', createdAt: now, updatedAt: now }
     const next = [item, ...readDecisions()]
     localStorage.setItem(DECISION_KEY, JSON.stringify(next))
     return structuredClone(next.filter(decision => decision.projectId === input.projectId).sort((a, b) => b.createdAt.localeCompare(a.createdAt)))
+  },
+  async updateProjectDecisionLinks(projectId: string, decisionId: string, links: { conceptBranchId?: string; experimentIds: string[] }): Promise<ProjectDecision[]> {
+    await wait(150)
+    const project = read().find(item => item.id === projectId)
+    if (!project) throw new Error('Proje bulunamadı.')
+    const all = readDecisions()
+    if (!all.some(item => item.projectId === projectId && item.id === decisionId)) throw new Error('Karar kaydı bulunamadı.')
+    validateDecisionEvidence(project, links)
+    const next = all.map(item => item.projectId === projectId && item.id === decisionId ? { ...item, conceptBranchId: links.conceptBranchId || undefined, experimentIds: [...links.experimentIds], updatedAt: new Date().toISOString() } : item)
+    localStorage.setItem(DECISION_KEY, JSON.stringify(next))
+    return structuredClone(next.filter(item => item.projectId === projectId).sort((a, b) => b.createdAt.localeCompare(a.createdAt)))
   },
   async updateProjectDecisionStatus(projectId: string, decisionId: string, status: ProjectDecisionStatus): Promise<ProjectDecision[]> {
     await wait(150)

@@ -6,7 +6,7 @@ import type { Project, ProjectDecision } from './types'
 
 export type TraceKind = 'concept' | 'experiment' | 'decision' | 'feedback' | 'task'
 export type TraceNode = { id: string; kind: TraceKind; title: string; detail: string; status: string; href: string }
-export type TraceEdge = { from: string; to: string; relation: 'concept-experiment' | 'decision-task' | 'feedback-task' }
+export type TraceEdge = { from: string; to: string; relation: 'concept-experiment' | 'decision-task' | 'feedback-task' | 'decision-concept' | 'decision-experiment' }
 export type CreativeTrace = { nodes: TraceNode[]; edges: TraceEdge[] }
 
 export function buildCreativeTrace(input: { project: Project; briefs: SavedCreativeBrief[]; branches: ConceptBranch[]; decisions: ProjectDecision[]; feedback: FeedbackEntry[] }): CreativeTrace {
@@ -27,7 +27,11 @@ export function buildCreativeTrace(input: { project: Project; briefs: SavedCreat
     if (matches.length === 1) edges.push({ from: `concept:${matches[0].id}`, to: `experiment:${experiment.id}`, relation: 'concept-experiment' })
   }
   const taskIds = new Set(project.tasks.map(task => task.id))
+  const conceptIds = new Set(concepts.map(branch => branch.id))
+  const experimentIds = new Set((project.creativeExperiments ?? []).map(experiment => experiment.id))
   for (const decision of decisions.filter(item => item.projectId === project.id)) {
+    if (decision.conceptBranchId && conceptIds.has(decision.conceptBranchId)) edges.push({ from: `decision:${decision.id}`, to: `concept:${decision.conceptBranchId}`, relation: 'decision-concept' })
+    for (const id of new Set(decision.experimentIds ?? [])) if (experimentIds.has(id)) edges.push({ from: `decision:${decision.id}`, to: `experiment:${id}`, relation: 'decision-experiment' })
     for (const id of new Set(decision.affectedTaskIds)) if (taskIds.has(id)) edges.push({ from: `decision:${decision.id}`, to: `task:${id}`, relation: 'decision-task' })
   }
   for (const item of feedback.filter(item => item.projectId === project.id)) {

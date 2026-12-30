@@ -55,6 +55,8 @@ export type ProjectDecision = {
   impact: string
   owner: string
   affectedTaskIds: string[]
+  conceptBranchId?: string
+  experimentIds?: string[]
   status: ProjectDecisionStatus
   createdAt: string
   updatedAt: string

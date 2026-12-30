@@ -23,4 +23,14 @@ describe('creative trace', () => {
     expect(trace.edges).toEqual([])
     expect(trace.nodes.some(node => node.id === 'concept:other')).toBe(false)
   })
+  it('includes explicit decision evidence only when it belongs to the project', () => {
+    const trace = buildCreativeTrace({
+      project, briefs: [brief], branches: [branch, { ...branch, id: 'foreign', briefId: 'other' }],
+      decisions: [{ ...decision, conceptBranchId: 'c', experimentIds: ['e', 'e', 'missing'] },
+        { ...decision, id: 'd2', conceptBranchId: 'foreign', experimentIds: ['missing'], affectedTaskIds: [] }],
+      feedback: []
+    })
+    expect(traceNeighbors(trace, 'decision:d').map(link => link.relation).sort()).toEqual(['decision-concept', 'decision-experiment', 'decision-task'])
+    expect(traceNeighbors(trace, 'decision:d2')).toEqual([])
+  })
 })
