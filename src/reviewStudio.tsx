@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { ArrowRight, CalendarDays, Check, CheckCircle2, CircleAlert, ClipboardCheck, Clock3, ExternalLink, FilePlus2, History, LoaderCircle, MessageSquareText, Send, Sparkles } from 'lucide-react'
 import { api } from './api'
 import { localDateAfter } from './feedbackUtils'
@@ -10,7 +11,8 @@ const statusIcon = (status: ReviewStatus) => status === 'Onaylandı' ? CheckCirc
 const formatDate = (value: string) => new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(`${value}T00:00:00`))
 
 export function ReviewStudio({ projects }: { projects: Project[] }) {
-  const [projectId, setProjectId] = useState(projects[0]?.id ?? '')
+  const [params] = useSearchParams()
+  const [projectId, setProjectId] = useState(params.get('project') ?? projects[0]?.id ?? '')
   const [rounds, setRounds] = useState<ReviewRound[]>([])
   const [title, setTitle] = useState('')
   const [url, setUrl] = useState('')

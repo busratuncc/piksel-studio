@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ClipboardEvent, type DragEvent, type FormEvent } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { Activity, AlarmClock, Archive, ArchiveRestore, ArrowLeft, ArrowRight, BarChart3, CalendarDays, CheckCircle2, Circle, CircleHelp, Clock3, Copy, Database, Download, Eye, EyeOff, FolderKanban, GripVertical, Gauge, BookmarkPlus, LoaderCircle, ListPlus, Link2, LockKeyhole, ThumbsUp, MessageCircle, Paperclip, Pause, Pencil, Phone, Play, Plus, Repeat, RotateCcw, Search, Send, Sparkles, Trash2, Users, X, Zap } from 'lucide-react'
 import { api } from './api'
 import { accountExists, accountMatchesPhone, getRegisteredUsers, type SignupDraft } from './auth'
@@ -247,6 +247,14 @@ export function ProjectBoard({ onChanged, notify }: { onChanged: (project: Proje
   useEffect(()=>setSelectedTaskIds(new Set()),[id,query,priorityFilter,labelFilter,assigneeFilter,dueFilter,statusFilter,sortMode,viewMode])
   const load=async()=>{setLoading(true);try{setProject(await api.getProject(id))}finally{setLoading(false)}}
   useEffect(()=>{void load()},[id])
+  const [boardParams,setBoardParams]=useSearchParams()
+  const requestedTask=boardParams.get('task')
+  useEffect(()=>{
+    if(!requestedTask || project?.id!==id)return
+    const task=project.tasks.find(item=>item.id===requestedTask)
+    if(task)setModal({task})
+    const next=new URLSearchParams(boardParams);next.delete('task');setBoardParams(next,{replace:true})
+  },[requestedTask,project,id,boardParams,setBoardParams])
   useEffect(()=>{try{const stored=JSON.parse(localStorage.getItem(`piksel-board-views:${id}`)||'[]');setSavedViews(Array.isArray(stored)?stored.filter((view):view is BoardSavedView=>Boolean(view&&typeof view.id==='string'&&typeof view.name==='string')):[])}catch{setSavedViews([])}setActiveSavedView('')},[id])
   const persistSavedViews=(views:BoardSavedView[])=>{setSavedViews(views);localStorage.setItem(`piksel-board-views:${id}`,JSON.stringify(views))}
   const saveCurrentView=(event:FormEvent)=>{event.preventDefault();const name=savedViewName.trim();if(!name)return;const view:BoardSavedView={id:crypto.randomUUID(),name,query,priority:priorityFilter,label:labelFilter,assignee:assigneeFilter,due:dueFilter,status:statusFilter,sort:sortMode};persistSavedViews([view,...savedViews].slice(0,12));setActiveSavedView(view.id);setSavedViewName('');setSaveViewOpen(false);notify(language==='tr'?`“${name}” görünümü kaydedildi.`:`“${name}” view saved.`,'success')}
