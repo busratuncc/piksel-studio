@@ -7,6 +7,7 @@ import type { Project, ProjectDecision } from './types'
 import type { FeedbackEntry } from './feedbackUtils'
 import type { ReviewRound } from './reviewUtils'
 import { usePreferences } from './preferences'
+import { CompletionImpactPanel } from './CompletionImpactPanel'
 import './projectFocus.css'
 
 const reasons: Record<FocusReason, [string, string]> = {
@@ -58,5 +59,6 @@ export function ProjectFocusPanel({ project }: { project: Project }) {
           {expanded ? (en ? 'Show less' : 'Daha az göster') : (en ? `Show all ${actions.length}` : `${actions.length} adımın tümünü göster`)}</button>}
       </> : <p className="project-focus-empty">{en ? 'No open actions found.' : 'Açık adım bulunmuyor.'}</p>}
     <small className="project-focus-note">{en ? 'Ordering considers deadlines, prerequisites, revision requests and pending decisions.' : 'Sıralama teslim tarihlerini, ön koşulları, revizyonları ve bekleyen kararları dikkate alır.'}</small>
+    <CompletionImpactPanel project={project}/>
   </section>
 }
