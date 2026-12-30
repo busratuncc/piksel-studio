@@ -1,0 +1,28 @@
+.handoff-decision-records {
+  grid-column: 1 / -1;
+  border-right: 0 !important;
+}
+.handoff-decision-records .handoff-selected-branch {
+  overflow-wrap: anywhere;
+}
+.handoff-decision-records .handoff-selected-branch > small {
+  display: block;
+  margin-bottom: 5px;
+  color: #78804f;
+  font-size: 10px;
+}
+.handoff-decision-records .handoff-selected-branch > p + p {
+  margin-top: 5px;
+}
+.handoff-decision-records .handoff-decision-warning {
+  margin-top: 6px;
+  color: #a45d3d;
+}
+[data-theme=dark] .handoff-decision-records .handoff-decision-warning {
+  color: #e5a481;
+}
+@media print {
+  .handoff-decision-records { break-inside: auto !important; }
+  .handoff-decision-records .handoff-selected-branch { break-inside: avoid; }
+  .handoff-decision-records .handoff-board-link { display: none; }
+}

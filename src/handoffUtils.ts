@@ -4,11 +4,12 @@ import type { ReferenceItem } from './referenceUtils'
 import type { Project } from './types'
 import type { BrandMemory } from './creativeUtils'
 import { buildExperimentEvidenceMarkdown } from './experimentEvidence'
+import { buildHandoffDecisionMarkdown, type HandoffDecision } from './handoffDecisions'
 
 export type HandoffCheck = { id: string; title: string; detail: string; complete: boolean; href: string }
 
-export function buildHandoffMarkdown(input: { project: Project; memory?: BrandMemory; brief?: SavedCreativeBrief; selectedBranches: Array<{ title: string; concept: string; decisionNote: string }>; references: ReferenceItem[]; feedback: FeedbackEntry[]; checks?: HandoffCheck[] }): string {
-  const { project, memory, brief, selectedBranches, references, feedback, checks = [] } = input
+export function buildHandoffMarkdown(input: { project: Project; memory?: BrandMemory; brief?: SavedCreativeBrief; selectedBranches: Array<{ title: string; concept: string; decisionNote: string }>; references: ReferenceItem[]; feedback: FeedbackEntry[]; checks?: HandoffCheck[]; decisions?: HandoffDecision[] }): string {
+  const { project, memory, brief, selectedBranches, references, feedback, checks = [], decisions = [] } = input
   const tasks = project.tasks
   const lines = [
     `# ${project.name} · Yaratıcı teslim dosyası`,
@@ -37,6 +38,7 @@ export function buildHandoffMarkdown(input: { project: Project; memory?: BrandMe
     '## Seçilen konsept kolu',
     ...selectedBranches.flatMap(branch => [`### ${branch.title}`, branch.concept, `**Karar gerekçesi:** ${branch.decisionNote}`, '']),
     ...(selectedBranches.length ? [] : ['Henüz karar verilmiş bir konsept kolu yok.', '']),
+    ...buildHandoffDecisionMarkdown(decisions),
     ...buildExperimentEvidenceMarkdown(project.creativeExperiments ?? []),
     '## Görsel referanslar',
     ...references.flatMap(reference => [`### ${reference.title}`, `![${reference.title}](${reference.imageUrl})`, reference.reason, reference.sourceUrl ? `[Kaynak sayfayı aç](${reference.sourceUrl})` : '', '']),
