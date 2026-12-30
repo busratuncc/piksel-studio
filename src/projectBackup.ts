@@ -1,4 +1,5 @@
 import type { Project } from './types'
+import { validateExperimentPlan, validateExperimentResult, type CreativeExperiment } from './creativeExperiment'
 
 const isRecord = (value: unknown): value is Record<string, unknown> => Boolean(value && typeof value === 'object' && !Array.isArray(value))
 const isText = (value: unknown) => typeof value === 'string'
@@ -17,6 +18,16 @@ export function validateProjectList(value: unknown): Project[] {
   for (const project of value) {
     if (!isRecord(project) || !isText(project.id) || !project.id.trim() || projectIds.has(project.id) || !isText(project.name) || !project.name.trim() || !isText(project.client) || !isText(project.description) || !isText(project.category) || !isText(project.color) || !validDate(project.deadline) || !statuses.includes(String(project.status)) || !isText(project.updatedAt) || !Array.isArray(project.tasks)) throw new Error('Yedekte geçersiz veya eksik proje bilgileri var.')
     projectIds.add(project.id)
+    if (project.creativeExperiments !== undefined) {
+      if (!Array.isArray(project.creativeExperiments)) throw new Error('Yaratıcı deneme listesi geçersiz.')
+      const experimentIds = new Set<string>()
+      for (const entry of project.creativeExperiments) {
+        if (!isRecord(entry) || typeof entry.id !== 'string' || !entry.id || experimentIds.has(entry.id) || typeof entry.createdAt !== 'string' || typeof entry.updatedAt !== 'string' || (entry.conceptTitle !== undefined && typeof entry.conceptTitle !== 'string')) throw new Error('Yaratıcı deneme kaydı geçersiz.')
+        const experiment = entry as unknown as CreativeExperiment
+        if (validateExperimentPlan(experiment) || (experiment.result !== undefined && (!isRecord(experiment.result) || validateExperimentResult(experiment.result)))) throw new Error('Yaratıcı deneme verisi geçersiz.')
+        experimentIds.add(entry.id)
+      }
+    }
     const taskIds = new Set<string>()
     for (const task of project.tasks) {
       if (!isRecord(task) || !isText(task.id) || !task.id.trim() || taskIds.has(task.id) || !isText(task.title) || !task.title.trim() || !taskStatuses.includes(String(task.status)) || !isText(task.assignee) || !validDate(task.due)) throw new Error(`“${project.name}” projesinde geçersiz görev bilgisi var.`)

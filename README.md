@@ -39,6 +39,7 @@ npm run dev
 - Takvimde seçili ayı ve kayıt türünü `.ics` dosyası olarak dışa aktarma. Dosya görev, alt adım, proje ve inceleme tarihlerini tüm gün etkinlikleri olarak içerir ve takvim uygulamalarına içe aktarılabilir.
 - Farklı ekran boyutlarına uyum sağlayan responsive arayüz
 - Fikir Atölyesi’nde kayıtlı brief’in fikir ağacından açılan konsept karşılaştırması. Marka uyumu, hedef kitle uyumu, özgünlük ve uygulanabilirlik puanları kişi başına saklanır. Ekip, eşit ağırlıklı ortalamaları inceleyip seçimini gerekçelendirebilir.
+- Proje detayındaki Yaratıcı denemeler alanında hipotez, iki varyant, başarı olayı ve minimum gözlem hedefi kaydedilir. Sonuçlar başarı oranlarını ve yüzde puanı farkını gösterir. Karşılaştırma betimseldir ve istatistiksel anlamlılık testi yapmaz. Denemeler proje ve çalışma alanı yedeklerine dahildir.
 - `src/api.ts` içinde gecikmeli, asenkron sahte REST/JSON servisi; veriler `localStorage` içinde, demo oturumu `sessionStorage` içinde tutulur
 
 Yeni projeler ve görev değişiklikleri tarayıcıda saklanır. Başlangıç projeleri ilk açılışta örnek veri olarak yüklenir. Giriş, hesap ve OTP adımları prototip akışıdır. SMS gönderilmez, telefon numarası teyit edilmez. Hukuk metinleri örnek amaçlıdır ve gerçek ürün için düzenlenmelidir. Demo hesap parolaları bu tarayıcıda PBKDF2 özeti olarak saklanır.

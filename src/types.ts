@@ -1,3 +1,5 @@
+import type { CreativeExperiment } from './creativeExperiment'
+
 export type ProjectStatus = 'Devam ediyor' | 'Planlama' | 'Tamamlandı'
 export type TaskStatus = 'Yapılacak' | 'Devam ediyor' | 'Tamamlandı'
 export type TaskPriority = 'Düşük' | 'Orta' | 'Yüksek' | 'Acil'
@@ -22,6 +24,7 @@ export type Project = {
   deadline: string
   status: ProjectStatus
   tasks: Task[]
+  creativeExperiments?: CreativeExperiment[]
   archivedTasks?: Task[]
   customFields?: BoardCustomField[]
   automationSettings?: BoardAutomationSettings

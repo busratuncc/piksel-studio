@@ -15,6 +15,19 @@ class MemoryStorage implements Storage {
 describe('creative tree API', () => {
   afterEach(() => vi.unstubAllGlobals())
 
+  it('denemeyi ve sonuçlarını çalışma alanı yedeğinde korur', async () => {
+    vi.stubGlobal('localStorage', new MemoryStorage())
+    const project = (await api.getProjects())[0]
+    const plan = { title: 'Kapak denemesi', hypothesis: 'Yakın plan daha fazla ilgi çeker', metric: 'Tıklama', variantA: 'Ürün fotoğrafı', variantB: 'Yakın plan', minSample: 30, targetLift: 5 }
+    const created = await api.createCreativeExperiment(project.id, plan)
+    await expect(api.createCreativeExperiment(project.id, { ...plan, variantB: plan.variantA })).rejects.toThrow()
+    const result = { trialsA: 100, successesA: 20, trialsB: 100, successesB: 27, observation: 'İlk ölçüm' }
+    await api.saveCreativeExperimentResult(project.id, created.id, result)
+    const backup = await api.getWorkspaceBackup()
+    await api.restoreWorkspaceBackup(backup)
+    expect((await api.getProject(project.id))?.creativeExperiments?.[0]).toMatchObject({ ...plan, result })
+  })
+
   it('brief kollarını kaydeder, oyları günceller ve gerekçeli kararı kalıcılaştırır', async () => {
     vi.stubGlobal('localStorage', new MemoryStorage())
     const input: CreativeBriefInput = { brand: 'Minoa', audience: 'kahve meraklıları', challenge: 'sabah rutinini güzelleştirmek', tone: 'Sakin', goal: 'Topluluk' }

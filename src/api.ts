@@ -7,6 +7,7 @@ import { isReviewTransitionAllowed, validateReviewDecision, validateReviewRound,
 import { addDecisionActivity, getDecisionImpact } from './decisionImpact'
 import { validateProjectList } from './projectBackup'
 import { validateWorkspaceBackup, type WorkspaceBackup } from './workspaceBackup'
+import { validateExperimentPlan, validateExperimentResult, type CreativeExperiment, type ExperimentPlan, type ExperimentResult } from './creativeExperiment'
 
 const KEY = 'piksel-studio-projects-v1'
 const BRIEF_KEY = 'piksel-studio-creative-briefs-v1'
@@ -480,6 +481,25 @@ export const api = {
     if (index < 0) throw new Error('Proje bulunamadı.')
     projects[index] = { ...projects[index], ...changes, updatedAt: new Date().toISOString() }
     write(projects); return structuredClone(projects[index])
+  },
+  async createCreativeExperiment(projectId: string, plan: ExperimentPlan): Promise<CreativeExperiment> {
+    await wait(200)
+    const error = validateExperimentPlan(plan); if (error) throw new Error(error)
+    const projects = read(); const project = projects.find(item => item.id === projectId)
+    if (!project) throw new Error('Proje bulunamadı.')
+    const at = new Date().toISOString()
+    const experiment: CreativeExperiment = { ...plan, title: plan.title.trim(), hypothesis: plan.hypothesis.trim(), metric: plan.metric.trim(), variantA: plan.variantA.trim(), variantB: plan.variantB.trim(), id: crypto.randomUUID(), createdAt: at, updatedAt: at }
+    project.creativeExperiments = [experiment, ...(project.creativeExperiments ?? [])]; project.updatedAt = at
+    write(projects); return structuredClone(experiment)
+  },
+  async saveCreativeExperimentResult(projectId: string, experimentId: string, result: ExperimentResult): Promise<CreativeExperiment> {
+    await wait(200)
+    const error = validateExperimentResult(result); if (error) throw new Error(error)
+    const projects = read(); const project = projects.find(item => item.id === projectId)
+    const experiment = project?.creativeExperiments?.find(item => item.id === experimentId)
+    if (!project || !experiment) throw new Error('Deneme bulunamadı.')
+    experiment.result = { ...result, observation: result.observation.trim() }; experiment.updatedAt = new Date().toISOString(); project.updatedAt = experiment.updatedAt
+    write(projects); return structuredClone(experiment)
   },
   async deleteProjectCustomField(projectId: string, fieldId: string): Promise<Project> {
     await wait(180)
