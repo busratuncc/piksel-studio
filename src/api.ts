@@ -12,6 +12,7 @@ import { briefCoverageSignature, validateBriefCoverage } from './briefCoverage'
 import type { BriefCoverageEntry } from './creativeUtils'
 import { generateCreativeDirection } from './creativeUtils'
 import { validateBriefRevision, type BriefRevision } from './briefRevisions'
+import { storyboardSignature, validateStoryboard, type StoryboardScene } from './storyboard'
 import { validateProjectList } from './projectBackup'
 import { validateWorkspaceBackup, type WorkspaceBackup } from './workspaceBackup'
 import { validateExperimentPlan, validateExperimentResult, type CreativeExperiment, type ExperimentPlan, type ExperimentResult } from './creativeExperiment'
@@ -594,6 +595,19 @@ export const api = {
     await wait(450)
     const project: Project = { ...input, id: crypto.randomUUID(), tasks: [], updatedAt: new Date().toISOString() }
     write([project, ...read()]); return structuredClone(project)
+  },
+  async saveProjectStoryboard(projectId: string, scenes: StoryboardScene[], expectedSignature: string): Promise<Project> {
+    await wait(200)
+    const projects = read()
+    const project = projects.find(item => item.id === projectId)
+    if (!project) throw new Error('Proje bulunamadı.')
+    if (storyboardSignature(project.storyboard) !== expectedSignature) throw new Error('Storyboard değişti. Güncel kaydı yükleyip tekrar dene.')
+    const error = validateStoryboard(scenes)
+    if (error) throw new Error(error)
+    project.storyboard = scenes.map(scene => ({ ...scene, title: scene.title.trim(), visual: scene.visual.trim(), narration: scene.narration.trim(), imageUrl: scene.imageUrl?.trim() || undefined }))
+    project.updatedAt = new Date().toISOString()
+    write(projects)
+    return structuredClone(project)
   },
   async updateProject(projectId: string, changes: Partial<Omit<Project, 'id' | 'tasks' | 'updatedAt'>>): Promise<Project> {
     await wait(350)

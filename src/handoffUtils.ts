@@ -6,6 +6,7 @@ import type { BrandMemory, ConceptBranch } from './creativeUtils'
 import { buildExperimentEvidenceMarkdown } from './experimentEvidence'
 import { buildHandoffDecisionMarkdown, type HandoffDecision } from './handoffDecisions'
 import { briefCoverageMarkdown } from './briefCoverage'
+import { storyboardMarkdown } from './storyboard'
 
 export type HandoffCheck = { id: string; title: string; detail: string; complete: boolean; href: string }
 
@@ -46,6 +47,7 @@ export function buildHandoffMarkdown(input: { project: Project; memory?: BrandMe
     ...(selectedBranches.length ? [] : ['Henüz karar verilmiş bir konsept kolu yok.', '']),
     ...buildHandoffDecisionMarkdown(decisions),
     ...buildExperimentEvidenceMarkdown(project.creativeExperiments ?? []),
+    ...(project.storyboard?.length ? storyboardMarkdown(project.storyboard) : []),
     '## Görsel referanslar',
     ...references.flatMap(reference => [`### ${reference.title}`, `![${reference.title}](${reference.imageUrl})`, reference.reason, reference.sourceUrl ? `[Kaynak sayfayı aç](${reference.sourceUrl})` : '', '']),
     ...(references.length ? [] : ['Henüz referans eklenmemiş.', '']),

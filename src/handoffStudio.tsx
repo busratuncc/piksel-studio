@@ -14,6 +14,7 @@ import './handoffDecisions.css'
 import { ConceptLineage } from './ConceptForkForm'
 import { BriefCoverageSummary } from './BriefCoveragePanel'
 import { summarizeBriefCoverage } from './briefCoverage'
+import { storyboardTimeline } from './storyboard'
 
 export function HandoffStudio({ projects }: { projects: Project[] }) {
   const [projectId, setProjectId] = useState(projects[0]?.id ?? '')
@@ -111,6 +112,14 @@ export function HandoffStudio({ projects }: { projects: Project[] }) {
             {Boolean(project.creativeExperiments?.length) && <small>Ölçümler betimseldir. İstatistiksel anlamlılık testi yapılmamıştır.</small>}
             <Link className="handoff-board-link" to={`/projects/${project.id}/experiments`}>Denemeleri aç <ArrowRight size={12}/></Link>
           </section>
+          {Boolean(project.storyboard?.length) && <section className="handoff-block">
+            <div className="handoff-block-title"><span>09</span><div><div className="eyebrow">SAHNE AKIŞI</div><h3>Storyboard</h3></div></div>
+            <p>{project.storyboard!.length} sahne · {storyboardTimeline(project.storyboard!).total} sn</p>
+            {storyboardTimeline(project.storyboard!).segments.map(({ scene, start, end }) => <div className="handoff-selected-branch" key={scene.id}>
+              <h4>{scene.title}</h4><small>{start}–{end} sn · {scene.color}</small><p>{scene.visual}</p>{scene.narration && <p>{scene.narration}</p>}
+            </div>)}
+            <Link className="handoff-board-link" to={`/projects/${project.id}/storyboard`}>Storyboard’u aç <ArrowRight size={12}/></Link>
+          </section>}
           <section className="handoff-block handoff-decision-records">
             <div className="handoff-block-title"><span>08</span><div><div className="eyebrow">KARAR GEÇMİŞİ</div><h3>Proje kararları ve dayanaklar</h3></div></div>
             {decisionRecords.length ? decisionRecords.map(({ decision, concepts, experiments, tasks, unresolved, needsEvidence, reviewStatus, reviewChanges }) =>

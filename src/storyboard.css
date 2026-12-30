@@ -1,0 +1,31 @@
+.storyboard-page{max-width:1200px}
+.storyboard-hero,.storyboard-toolbar,.storyboard-editor-head,.storyboard-player,.storyboard-actions{display:flex;align-items:center;gap:10px}
+.storyboard-hero{padding:16px 0}.storyboard-hero>span{width:46px;height:46px;display:grid;place-items:center;border-radius:12px;background:#e5ebd2;color:#647d3c}
+.storyboard-hero h1{font:700 28px 'Manrope',sans-serif;margin:3px 0}.storyboard-hero p,.storyboard-visual-note{margin:0;color:#72776a;font-size:12px;line-height:1.5}
+.storyboard-toolbar,.storyboard-editor-head{justify-content:space-between;flex-wrap:wrap}
+.storyboard-toolbar{padding:10px 0;font-size:12px}.storyboard-toolbar>div{display:flex;gap:6px;flex-wrap:wrap}
+.storyboard-layout{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px;align-items:start}
+.storyboard-preview,.storyboard-editor{padding:16px;min-width:0}
+.storyboard-layout h2{font:700 16px 'Manrope',sans-serif;margin:0 0 10px}
+.storyboard-screen{position:relative;aspect-ratio:16/9;overflow:hidden;border-radius:8px;display:flex;align-items:flex-end;color:#fff;isolation:isolate}
+.storyboard-screen img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.storyboard-screen:before{content:"";position:absolute;inset:0;background:linear-gradient(transparent 15%,#000b);z-index:-1}
+.storyboard-screen>div{padding:clamp(12px,3vw,28px);display:grid;gap:5px;overflow-wrap:anywhere}
+.storyboard-screen small{text-transform:uppercase;letter-spacing:1px;font-size:10px}.storyboard-screen b{font:700 clamp(17px,3vw,30px) 'Manrope',sans-serif}
+.storyboard-screen p{margin:0;font-size:12px;line-height:1.4}
+.storyboard-visual-note{margin-top:8px;overflow-wrap:anywhere}
+.storyboard-player{margin:12px 0;flex-wrap:wrap}.storyboard-player input[type=range]{min-width:80px;flex:1;accent-color:#829650}
+.storyboard-images{display:flex;align-items:center;gap:6px;font-size:11px}.storyboard-images input{accent-color:#829650}
+.storyboard-track,.storyboard-scenes{display:flex;gap:5px;flex-wrap:wrap;margin-top:10px}
+.storyboard-track button,.storyboard-scenes button{border:1px solid #dfe4d3;background:transparent;color:inherit;border-radius:5px;padding:6px;cursor:pointer;font-size:11px}
+.storyboard-track button.current,.storyboard-scenes button.selected{background:#e5ebd2;color:#414d2d}
+.storyboard-scenes{display:grid;max-height:230px;overflow:auto}
+.storyboard-scenes button{display:flex;align-items:center;gap:7px;text-align:left}
+.storyboard-scenes button i{width:12px;height:12px;border-radius:3px;flex:none}.storyboard-scenes button span{flex:1;overflow-wrap:anywhere}
+.storyboard-fields{display:grid;gap:9px;border:0;padding:0;margin:12px 0 0;min-width:0}
+.storyboard-fields label{display:grid;gap:4px;font-size:12px;font-weight:600}
+.storyboard-fields input,.storyboard-fields textarea{width:100%;min-width:0;padding:7px;border:1px solid #dce0d0;border-radius:5px;background:#fff;color:#41463a;font:inherit}
+.storyboard-fields textarea{resize:vertical}.storyboard-fields input[type=color]{height:34px;padding:3px}
+.storyboard-field-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}.storyboard-error{color:#a34c37;font-size:12px}
+[data-theme=dark] .storyboard-fields input,[data-theme=dark] .storyboard-fields textarea,[data-theme=dark] .storyboard-track button,[data-theme=dark] .storyboard-scenes button{background:#292d24;color:#e0e4d6;border-color:#424838}
+@media(max-width:800px){.storyboard-layout{grid-template-columns:1fr}.storyboard-preview,.storyboard-editor{padding:12px}}

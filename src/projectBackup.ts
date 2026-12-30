@@ -1,5 +1,6 @@
 import type { Project } from './types'
 import { validateExperimentPlan, validateExperimentResult, type CreativeExperiment } from './creativeExperiment'
+import { validateStoryboard, type StoryboardScene } from './storyboard'
 
 const isRecord = (value: unknown): value is Record<string, unknown> => Boolean(value && typeof value === 'object' && !Array.isArray(value))
 const isText = (value: unknown) => typeof value === 'string'
@@ -18,6 +19,7 @@ export function validateProjectList(value: unknown): Project[] {
   for (const project of value) {
     if (!isRecord(project) || !isText(project.id) || !project.id.trim() || projectIds.has(project.id) || !isText(project.name) || !project.name.trim() || !isText(project.client) || !isText(project.description) || !isText(project.category) || !isText(project.color) || !validDate(project.deadline) || !statuses.includes(String(project.status)) || !isText(project.updatedAt) || !Array.isArray(project.tasks)) throw new Error('Yedekte geçersiz veya eksik proje bilgileri var.')
     projectIds.add(project.id)
+    if (project.storyboard !== undefined && (!Array.isArray(project.storyboard) || validateStoryboard(project.storyboard as StoryboardScene[]))) throw new Error('Storyboard kaydı geçersiz.')
     if (project.scenarioHistory !== undefined) {
       if (!Array.isArray(project.scenarioHistory) || project.scenarioHistory.length > 5) throw new Error('Senaryo geçmişi geçersiz.')
       const historyIds = new Set<string>()
