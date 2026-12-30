@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { Activity, AlarmClock, ArrowLeft, ArrowRight, ArrowUpRight, BarChart3, Bell, BookOpenCheck, CalendarDays, Check, CheckCircle2, ChevronDown, CircleHelp, ClipboardCheck, Clock3, Command, FileText, FolderKanban, History, Image, LayoutDashboard, Lightbulb, Link2, LoaderCircle, LogOut, Menu, MessageSquareQuote, MessageCircle, MoreHorizontal, Palette, Pencil, Plus, Search, Send, Settings2, Sparkles, Trash2, Users, X } from 'lucide-react'
+import { Activity, AlarmClock, ArrowLeft, ArrowRight, ArrowUpRight, BarChart3, Bell, BookOpenCheck, CalendarDays, Check, CheckCircle2, ChevronDown, CircleHelp, ClipboardCheck, Clock3, Command, Download, FileText, FolderKanban, History, Image, LayoutDashboard, Lightbulb, Link2, LoaderCircle, LogOut, Menu, MessageSquareQuote, MessageCircle, MoreHorizontal, Palette, Pencil, Plus, Search, Send, Settings2, Sparkles, Trash2, Users, X } from 'lucide-react'
 import { api } from './api'
 import type { Project, ProjectStatus, StudioLearning, TaskPriority, TaskStatus } from './types'
 import type { ReviewRound } from './reviewUtils'
@@ -20,6 +20,7 @@ import { buildProjectKickoffTasks, selectProjectKickoffTasks } from './projectKi
 import { findBlockedTasks } from './taskUtils'
 import { saveWorkspaceSnapshot } from './workspaceHistory'
 import { logoutCloud, readCloudSession, storeCloudSession } from './cloudSync'
+import { buildCalendarIcs } from './calendarExport'
 
 const IdeaStudio = lazy(() => import('./ideaStudio').then(module => ({ default: module.IdeaStudio })))
 const FeedbackStudio = lazy(() => import('./feedbackStudio').then(module => ({ default: module.FeedbackStudio })))
@@ -262,6 +263,7 @@ function CalendarPage({ projects }: { projects: Project[] }) {
   const [selectedDate, setSelectedDate] = useState(() => toLocalDateKey(new Date()))
   const [filter, setFilter] = useState<'all'|'tasks'|'projects'|'reviews'|'checklists'>('all')
   const [reviewRounds, setReviewRounds] = useState<ReviewRound[]>([])
+  const [exportNotice, setExportNotice] = useState('')
   useEffect(() => {
     let live = true
     Promise.all(projects.map(project => api.getReviewRounds(project.id))).then(results => { if (live) setReviewRounds(results.flat()) })
@@ -277,6 +279,15 @@ function CalendarPage({ projects }: { projects: Project[] }) {
   const visibleEvents = events.filter(event => filter==='all'||(filter==='tasks'?event.type==='task':filter==='projects'?event.type==='project':filter==='reviews'?event.type==='review':event.type==='checklist'))
   const monthKey = `${month.getFullYear()}-${String(month.getMonth()+1).padStart(2,'0')}`
   const monthEvents = visibleEvents.filter(event=>event.date.startsWith(monthKey))
+  const exportMonth = () => {
+    if (!monthEvents.length) return
+    const url = URL.createObjectURL(new Blob([buildCalendarIcs(monthEvents, language)], { type: 'text/calendar;charset=utf-8' }))
+    const link = document.createElement('a')
+    link.href = url; link.download = `piksel-studio-${monthKey}.ics`
+    document.body.append(link); link.click(); link.remove()
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+    setExportNotice(language === 'tr' ? `${monthEvents.length} takvim kaydı için indirme başlatıldı.` : `Download started for ${monthEvents.length} calendar items.`)
+  }
   const offset=(new Date(month.getFullYear(),month.getMonth(),1).getDay()+6)%7
   const daysInMonth=new Date(month.getFullYear(),month.getMonth()+1,0).getDate()
   const cellCount=Math.ceil((offset+daysInMonth)/7)*7
@@ -290,7 +301,8 @@ function CalendarPage({ projects }: { projects: Project[] }) {
   const prettyDate=(key:string,options:Intl.DateTimeFormatOptions)=>new Intl.DateTimeFormat(locale,options).format(new Date(`${key}T12:00:00`))
   const weekdays=language==='tr'?['Pzt','Sal','Çar','Per','Cum','Cmt','Paz']:['Mon','Tue','Wed','Thu','Fri','Sat','Sun']
   return <div className="page-content calendar-page">
-    <div className="page-heading calendar-heading"><div><div className="eyebrow">{language==='tr'?'PLANLAMA ALANI':'PLANNING SPACE'}</div><h1>{language==='tr'?'Takvim':'Calendar'}</h1><p>{language==='tr'?'Görevlerini ve proje teslimlerini tek bir görünümde takip et.':'Track tasks and project deadlines in one place.'}</p></div><Link to="/projects/new" className="button button-primary"><Plus size={16}/>{language==='tr'?'Proje oluştur':'Create project'}</Link></div>
+    <div className="page-heading calendar-heading"><div><div className="eyebrow">{language==='tr'?'PLANLAMA ALANI':'PLANNING SPACE'}</div><h1>{language==='tr'?'Takvim':'Calendar'}</h1><p>{language==='tr'?'Görevlerini ve proje teslimlerini tek bir görünümde takip et.':'Track tasks and project deadlines in one place.'}</p></div><div className="calendar-heading-actions"><button type="button" className="button button-secondary" disabled={!monthEvents.length} onClick={exportMonth} title={language==='tr'?'Seçili ayı ve filtreyi dışa aktar':'Export selected month and filter'}><Download size={16}/>{language==='tr'?'Takvimi indir (.ics)':'Export calendar (.ics)'}</button><Link to="/projects/new" className="button button-primary"><Plus size={16}/>{language==='tr'?'Proje oluştur':'Create project'}</Link></div></div>
+    {exportNotice && <div className="report-export-status" role="status"><CheckCircle2 size={14}/>{exportNotice}<button type="button" onClick={()=>setExportNotice('')} aria-label={language==='tr'?'Bildirimi kapat':'Dismiss notification'}><X size={13}/></button></div>}
     <div className="calendar-metrics"><div className="calendar-metric"><span className="calendar-metric-icon mint"><CheckCircle2 size={16}/></span><span><b>{monthTasks.length}</b><small>{language==='tr'?'Bu ay görev':'Tasks this month'}</small></span></div><div className="calendar-metric"><span className="calendar-metric-icon peach"><CalendarDays size={16}/></span><span><b>{monthProjects.length}</b><small>{language==='tr'?'Proje teslimi':'Project deadlines'}</small></span></div><div className="calendar-metric"><span className="calendar-metric-icon lilac"><Send size={16}/></span><span><b>{monthReviews.length}</b><small>{language==='tr'?'Müşteri incelemesi':'Client reviews'}</small></span></div><div className="calendar-metric"><span className="calendar-metric-icon lilac"><Check size={16}/></span><span><b>{completedMonthTasks}/{monthTasks.length}</b><small>{language==='tr'?'Tamamlanan görev':'Tasks completed'}</small></span></div></div>
     <section className="panel calendar-shell"><div className="calendar-toolbar"><div className="calendar-month-nav"><button className="subtle-icon" onClick={()=>moveMonth(-1)} aria-label={language==='tr'?'Önceki ay':'Previous month'}><ArrowLeft size={15}/></button><h2>{new Intl.DateTimeFormat(locale,{month:'long',year:'numeric'}).format(month)}</h2><button className="subtle-icon" onClick={()=>moveMonth(1)} aria-label={language==='tr'?'Sonraki ay':'Next month'}><ArrowRight size={15}/></button><button className="calendar-today" onClick={()=>{const now=new Date();setMonth(new Date(now.getFullYear(),now.getMonth(),1));setSelectedDate(toLocalDateKey(now))}}>{language==='tr'?'Bugün':'Today'}</button></div><div className="calendar-filters" role="group" aria-label={language==='tr'?'Takvim filtresi':'Calendar filter'}><button className={filter==='all'?'selected':''} onClick={()=>setFilter('all')}>{language==='tr'?'Tümü':'All'}</button><button className={filter==='tasks'?'selected':''} onClick={()=>setFilter('tasks')}>{language==='tr'?'Görevler':'Tasks'}</button><button className={filter==='checklists'?'selected':''} onClick={()=>setFilter('checklists')}>{language==='tr'?'Alt adımlar':'Checklist'}</button><button className={filter==='projects'?'selected':''} onClick={()=>setFilter('projects')}>{language==='tr'?'Projeler':'Projects'}</button><button className={filter==='reviews'?'selected':''} onClick={()=>setFilter('reviews')}>{language==='tr'?'İncelemeler':'Reviews'}</button></div></div>
       <div className="calendar-workspace"><div className="month-grid-wrap"><div className="month-grid">{weekdays.map(day=><div className="month-weekday" key={day}>{day}</div>)}{calendarDays.map(({date,key,inMonth})=>{const dayEvents=visibleEvents.filter(event=>event.date===key);return <div className={`month-day ${inMonth?'':'outside-month'} ${key===todayKey?'is-today':''} ${key===selectedDate?'is-selected':''}`} key={key} onClick={()=>setSelectedDate(key)}><div className="month-day-number"><span>{date.getDate()}</span>{dayEvents.length>0&&<i>{dayEvents.length}</i>}</div><div className="month-day-events">{dayEvents.slice(0,3).map(event=><button key={event.id} className={`month-event ${event.type==='project'?'event-project':event.type==='review'?'event-review':event.type==='checklist'?'event-checklist':'event-task'} ${event.completed?'event-complete':''}`} title={`${event.title} · ${event.subtitle}`} onClick={e=>{e.stopPropagation();navigate(event.type==='task'||event.type==='checklist'?`/projects/${event.projectId}/board`:event.type==='review'?'/reviews':`/projects/${event.projectId}`)}}><i className={`project-dot ${event.color}`}/><span>{event.title}</span></button>)}{dayEvents.length>3&&<small className="month-event-more">+{dayEvents.length-3} {language==='tr'?'daha':'more'}</small>}</div></div>})}</div></div>

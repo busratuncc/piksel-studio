@@ -36,6 +36,7 @@ npm run dev
 - Teslimi yaklaşan görevleri ve zamanlanmış anımsatıcıları gösteren, okunma durumu tarayıcıda saklanan bildirim merkezi; uygulama açıkken 15 saniyede bir kontrol edilen görev anımsatıcıları ve görevlerde etkinlik geçmişi
 - Ana ekranda 7 günlük görev planı, kişilere göre iş yükü ve proje ilerleme özeti
 - Görev ve proje teslimlerini filtreleyip aylar arasında gezebildiğin aylık takvim ve seçili gün ajandası
+- Takvimde seçili ayı ve kayıt türünü `.ics` dosyası olarak dışa aktarma. Dosya görev, alt adım, proje ve inceleme tarihlerini tüm gün etkinlikleri olarak içerir ve takvim uygulamalarına içe aktarılabilir.
 - Farklı ekran boyutlarına uyum sağlayan responsive arayüz
 - `src/api.ts` içinde gecikmeli, asenkron sahte REST/JSON servisi; veriler `localStorage` içinde, demo oturumu `sessionStorage` içinde tutulur
 
