@@ -7,6 +7,8 @@ import { isStoryboardImageUrl, moveStoryboardScene, sceneAtTime, storyboardMarkd
 import { usePreferences } from './preferences'
 import { storyboardCaptions, storyboardPacing } from './storyboardTiming'
 import { StoryboardColorFlow } from './ColorFlowPanel'
+import { ShotPlanFields, ShotProductionPanel } from './ShotProductionPanel'
+import { productionCsv } from './shotProduction'
 import './storyboard.css'
 
 export function StoryboardPage({ onSaved, notify }: {
@@ -117,6 +119,13 @@ export function StoryboardPage({ onSaved, notify }: {
     setScenes(current => current.map(scene => scene.id === sceneId ? { ...scene, seconds: item.recommended } : scene))
     setActiveId(sceneId); seek(item.start)
   }
+  const downloadProduction = () => {
+    const problem = validateStoryboard(scenes)
+    if (problem) { setError(problem); return }
+    const url = URL.createObjectURL(new Blob([productionCsv(scenes, en)], { type: 'text/csv;charset=utf-8' }))
+    const link = document.createElement('a'); link.href = url; link.download = 'shoot-plan.csv'; link.click()
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
   if (loading) return <div className="loading-screen"><LoaderCircle className="spin" size={22}/></div>
   if (failed || !project) return <div className="page-content"><p role="alert">{en ? 'Project could not be loaded.' : 'Proje yüklenemedi.'}</p><button className="button button-quiet" onClick={reload}>{en ? 'Retry' : 'Tekrar dene'}</button></div>
   const index = scenes.findIndex(scene => scene.id === activeId)
@@ -143,6 +152,7 @@ export function StoryboardPage({ onSaved, notify }: {
       </div>)}</div> : <span className="storyboard-pacing-ok">{en ? 'No fast narration detected.' : 'Hızlı anlatım tespit edilmedi.'}</span>}
     </section>
     <StoryboardColorFlow scenes={scenes} activeId={activeId} onSelect={select} en={en}/>
+    <ShotProductionPanel scenes={scenes} activeId={activeId} onSelect={select} onExport={downloadProduction} en={en}/>
     <div className="storyboard-layout">
       <section className="panel storyboard-preview"><h2>{en ? 'Sequence preview' : 'Akış önizlemesi'}</h2>
         <div className="storyboard-screen" style={{ backgroundColor: preview?.scene.color ?? '#394238' }}>
@@ -171,6 +181,7 @@ export function StoryboardPage({ onSaved, notify }: {
           <div className="storyboard-field-row"><label>{en ? 'Seconds' : 'Saniye'}<input type="number" min={1} max={120} value={active.seconds} onChange={event => update({ seconds: Number(event.target.value) })}/></label>
             <label>{en ? 'Color' : 'Renk'}<input type="color" value={active.color} onChange={event => update({ color: event.target.value })}/></label></div>
           <label>{en ? 'Image URL (optional)' : 'Görsel adresi (isteğe bağlı)'}<input type="url" value={active.imageUrl ?? ''} onChange={event => update({ imageUrl: event.target.value })} placeholder="https://"/></label>
+          <ShotPlanFields shot={active.shot} onChange={shot => update({ shot })} en={en}/>
           <div className="storyboard-actions"><button className="button button-quiet" disabled={index <= 0} onClick={() => move(-1)} aria-label={en ? 'Move up' : 'Yukarı taşı'}><ArrowUp size={15}/></button>
             <button className="button button-quiet" disabled={index >= scenes.length - 1} onClick={() => move(1)} aria-label={en ? 'Move down' : 'Aşağı taşı'}><ArrowDown size={15}/></button>
             <button className="button button-quiet" onClick={remove}><Trash2 size={14}/> {en ? 'Remove' : 'Kaldır'}</button></div>

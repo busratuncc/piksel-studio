@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { api } from './api'
 import type { WorkspaceBackup } from './workspaceBackup'
 import type { Project } from './types'
-import { storyboardSignature, type StoryboardScene } from './storyboard'
+import { newShotPlan, storyboardSignature, type StoryboardScene } from './storyboard'
 
 class RestoreStorage implements Storage {
   private values = new Map<string, string>()
@@ -23,11 +23,12 @@ describe('project restore API', () => {
     const storage = new RestoreStorage()
     storage.setItem('piksel-studio-projects-v1', JSON.stringify([project('story')]))
     vi.stubGlobal('localStorage', storage)
-    const scenes: StoryboardScene[] = [{ id: 's1', title: 'Opening', visual: 'Wide shot of the studio', narration: '', seconds: 5, color: '#60734A' }]
+    const scenes: StoryboardScene[] = [{ id: 's1', title: 'Opening', visual: 'Wide shot of the studio', narration: '', seconds: 5, color: '#60734A', shot: { ...newShotPlan(), setup: 'Studio A' } }]
     const saved = await api.saveProjectStoryboard('story', scenes, storyboardSignature())
     expect(saved.storyboard).toEqual(scenes.map(scene => ({ ...scene, imageUrl: undefined })))
     await expect(api.saveProjectStoryboard('story', [], storyboardSignature())).rejects.toThrow('Storyboard değişti')
     await expect(api.replaceProjects([{ ...saved, storyboard: [{ ...scenes[0], seconds: -1 }] }])).rejects.toThrow('Storyboard kaydı geçersiz')
+    await expect(api.replaceProjects([{ ...saved, storyboard: [{ ...scenes[0], shot: { ...newShotPlan(), takes: 0 } }] }])).rejects.toThrow('Storyboard kaydı geçersiz')
     expect((await api.getProject('story'))?.storyboard?.[0].title).toBe('Opening')
   })
 
