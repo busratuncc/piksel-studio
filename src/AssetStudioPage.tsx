@@ -11,6 +11,7 @@ import { exportVariantSettings, reviewedShortlist } from './assetReview'
 import { VariantReviewPanel } from './VariantReviewPanel'
 import { SubjectGuardPanel } from './SubjectGuardPanel'
 import { subjectVisibility, suggestSubjectCrop } from './subjectCrop'
+import type { TextPlacement } from './subjectTextPlacement'
 import { OverlayFields } from './OverlayFields'
 import { BrandPalettePanel } from './BrandPalettePanel'
 import { applyBrandColors } from './brandColorMatch'
@@ -117,6 +118,11 @@ export function AssetStudioPage({ onSaved, notify }: {
       const suggestion = suggestSubjectCrop(width, height, variant, subjectRegion)
       return suggestion ? { ...variant, ...suggestion } : variant
     }))
+  }
+  const placeSubjectText = (variantId: string, placement: TextPlacement) => {
+    setVariants(current => current.map(variant => variant.id === variantId && variant.overlay
+      ? { ...variant, overlay: { ...variant.overlay, ...placement } } : variant))
+    notify(en ? 'Text position updated in the draft.' : 'Metin konumu taslakta güncellendi.')
   }
   const add = () => {
     if (variants.length >= 8) return
@@ -230,7 +236,7 @@ export function AssetStudioPage({ onSaved, notify }: {
     {error && <p className="storyboard-error" role="alert">{error}</p>}
     <BrandPalettePanel projectId={id} variants={variants} selected={selected} disabled={saving || exporting} en={en} onApply={applyPalette}/>
     {source && <SubjectGuardPanel key={source.hash} url={source.url} width={source.image.naturalWidth} height={source.image.naturalHeight}
-      region={subjectRegion} variants={variants} disabled={saving || exporting} en={en} onChange={setSubjectRegion} onOptimize={optimizeSubject}/>}
+      region={subjectRegion} variants={variants} disabled={saving || exporting} en={en} onChange={setSubjectRegion} onOptimize={optimizeSubject} onPlace={placeSubjectText}/>}
     <section id="asset-variant-editor" className="panel asset-panel"><div className="asset-head"><h2>{en ? 'Output variants' : 'Çıktı varyantları'}</h2>
       <button className="button button-quiet" disabled={variants.length >= 8 || saving || exporting} onClick={add}><Plus size={14}/> {en ? 'Add custom' : 'Özel ekle'}</button></div>
       <div className="asset-tabs">{variants.map(item => <button key={item.id} aria-pressed={selected === item.id} onClick={() => setSelected(item.id)}>{item.name} · {item.width}×{item.height}</button>)}</div>

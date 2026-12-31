@@ -61,6 +61,7 @@
 .subject-checks>div{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;border-top:1px solid #dce0d0;padding-top:6px}
 .subject-checks b{flex:1}.subject-checks span{background:#e5ebd2;color:#414d2d;border-radius:5px;padding:4px 7px}
 .subject-checks span[data-risk=true]{background:#f8e6d4;color:#864727}
+.subject-text-warning{color:#b14c35!important}
 [data-theme=dark] .subject-fields input{background:#292d24;color:#e0e4d6;border-color:#424838}
 [data-theme=dark] .variant-review-card textarea{background:#292d24;color:#e0e4d6;border-color:#424838}
 [data-theme=dark] .brand-foreground select{background:#292d24;color:#e0e4d6;border-color:#424838}
