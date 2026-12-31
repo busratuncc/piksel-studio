@@ -24,6 +24,11 @@
 .asset-output{position:relative;max-width:100%;line-height:0}
 .asset-output canvas{display:block;max-width:100%;height:auto;border-radius:5px}
 .asset-output span{position:absolute;inset:10%;border:1px dashed #fff;box-shadow:0 0 0 1px #0005;pointer-events:none}
+.asset-preflight{display:grid;gap:6px}
+.asset-preflight>div{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px}
+.asset-preflight button{border:0;background:transparent;color:inherit;text-decoration:underline;cursor:pointer;text-align:left}
+.asset-preflight span{border-radius:5px;padding:4px 7px;background:#e5ebd2;color:#414d2d}
+.asset-preflight span[data-quality=upscale],.asset-preflight span[data-quality=high-upscale],.asset-preflight span[data-quality=invalid]{background:#f8e6d4;color:#864727}
 [data-theme=dark] .asset-fields input:not([type=range]){background:#292d24;color:#e0e4d6;border-color:#424838}
 [data-theme=dark] .asset-hero p,[data-theme=dark] .asset-panel p,[data-theme=dark] .asset-panel small{color:#b2b7a7}
 @media(max-width:760px){.asset-layout{grid-template-columns:1fr}}

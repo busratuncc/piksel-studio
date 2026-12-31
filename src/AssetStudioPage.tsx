@@ -4,11 +4,20 @@ import { ArrowLeft, Download, ImagePlus, LoaderCircle, Plus, Save, Trash2 } from
 import { api } from './api'
 import type { Project } from './types'
 import { assetCrop, assetPresets, assetRecipeSignature, newAssetVariant, validVariantSize, validateAssetRecipe, type AssetRecipe, type AssetVariant } from './assetStudio'
+import { assetPreflight, createStoredZip, maxPackageBytes, variantFilename } from './assetPackage'
+import type { DeliveryManifest } from './deliveryManifest'
 import { usePreferences } from './preferences'
 import './assetStudio.css'
 
 type Source = { image: HTMLImageElement; url: string; name: string; hash: string }
 const defaults = () => assetPresets.slice(0, 3).map((preset, i) => newAssetVariant(preset, 'preset-' + i))
+const pngBlob = (canvas: HTMLCanvasElement) => new Promise<Blob>((resolve, reject) =>
+  canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('PNG oluşturulamadı.')), 'image/png'))
+function downloadBlob(blob: Blob, name: string) {
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a'); link.href = url; link.download = name; link.click()
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
 
 function draw(canvas: HTMLCanvasElement, image: HTMLImageElement, variant: AssetVariant, preview: boolean) {
   if (!validVariantSize(variant.width, variant.height)) return false
@@ -36,15 +45,18 @@ export function AssetStudioPage({ onSaved, notify }: {
   const [source, setSource] = useState<Source>()
   const [reading, setReading] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [progress, setProgress] = useState<number | null>(null)
+  const exportToken = useRef(0)
   const [error, setError] = useState('')
   const [variants, setVariants] = useState<AssetVariant[]>(defaults)
   const [selected, setSelected] = useState('preset-0')
   const [guide, setGuide] = useState(true)
   const canvas = useRef<HTMLCanvasElement>(null)
   const active = variants.find(item => item.id === selected)
+  useEffect(() => () => { exportToken.current++ }, [id])
   useEffect(() => {
     let live = true
-    setLoading(true); setFailed(false); setProject(undefined); setFile(undefined); setSource(undefined); setError('')
+    setLoading(true); setFailed(false); setProject(undefined); setFile(undefined); setSource(undefined); setError(''); setProgress(null)
     api.getProject(id).then(found => {
       if (!live) return
       if (!found) { setFailed(true); return }
@@ -121,16 +133,64 @@ export function AssetStudioPage({ onSaved, notify }: {
       }, 'image/png')
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'PNG oluşturulamadı.') }
   }
+  const exportPackage = async () => {
+    if (!source || !variants.every(item => assetPreflight(source.image.naturalWidth, source.image.naturalHeight, item)) || saving) return
+    const token = ++exportToken.current
+    setProgress(0); setError('')
+    try {
+      const entries: Array<{ name: string; data: Uint8Array }> = []
+      const assets: DeliveryManifest['assets'] = []
+      const outputs = []
+      let size = 0
+      for (const [index, variant] of variants.entries()) {
+        if (token !== exportToken.current) return
+        const output = document.createElement('canvas')
+        if (!draw(output, source.image, variant, false)) throw new Error('PNG oluşturulamadı.')
+        const blob = await pngBlob(output)
+        output.width = 1; output.height = 1
+        if (token !== exportToken.current) return
+        const data = new Uint8Array(await blob.arrayBuffer())
+        const digest = await crypto.subtle.digest('SHA-256', data)
+        if (token !== exportToken.current) return
+        size += data.length
+        if (size > maxPackageBytes - 1024 * 1024) throw new Error(en ? 'Package exceeds 150 MB.' : 'Paket 150 MB sınırını aşıyor.')
+        const name = variantFilename(variant, index)
+        const sha256 = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('')
+        entries.push({ name, data }); assets.push({ path: name, bytes: data.length, sha256 })
+        outputs.push({ file: name, variant, ...assetPreflight(source.image.naturalWidth, source.image.naturalHeight, variant) })
+        setProgress(index + 1)
+      }
+      const createdAt = new Date().toISOString()
+      const manifest: DeliveryManifest = { format: 'piksel-delivery', version: 1, label: 'Piksel Studio PNG', createdAt, assets }
+      const encode = (value: unknown) => new TextEncoder().encode(JSON.stringify(value, null, 2))
+      entries.push({ name: 'delivery-manifest.json', data: encode(manifest) })
+      entries.push({ name: 'asset-recipe.json', data: encode({ format: 'piksel-asset-package', version: 1, createdAt,
+        source: { name: source.name, sha256: source.hash, width: source.image.naturalWidth, height: source.image.naturalHeight }, outputs }) })
+      const zip = createStoredZip(entries)
+      if (token !== exportToken.current) return
+      downloadBlob(zip, 'piksel-visual-package.zip')
+      notify(en ? 'ZIP package prepared.' : 'ZIP paketi hazırlandı.')
+    } catch (reason) {
+      if (token === exportToken.current) setError(reason instanceof Error ? reason.message : 'ZIP oluşturulamadı.')
+    } finally { if (token === exportToken.current) setProgress(null) }
+  }
+  const cancelPackage = () => {
+    exportToken.current++
+    setProgress(null)
+    notify(en ? 'Package export cancelled.' : 'Paket dışa aktarma iptal edildi.')
+  }
   if (loading) return <div className="loading-screen"><LoaderCircle className="spin" size={22}/></div>
   if (failed || !project) return <div className="page-content" role="alert">{en ? 'Project could not be loaded.' : 'Proje yüklenemedi.'}</div>
   const crop = source && active ? assetCrop(source.image.naturalWidth, source.image.naturalHeight, active) : null
   const sizeValid = !!active && validVariantSize(active.width, active.height)
+  const exporting = progress !== null
+  const packageValid = variants.every(item => validVariantSize(item.width, item.height))
   return <main className="page-content asset-studio">
     <Link className="back-link" to={'/projects/' + encodeURIComponent(id)}><ArrowLeft size={16}/> {en ? 'Back to project' : 'Projeye dön'} · {project.name}</Link>
     <header className="asset-hero"><span><ImagePlus size={24}/></span><div><div className="eyebrow">PIKSEL STUDIO</div>
       <h1>{en ? 'Asset studio' : 'Görsel Varyant Stüdyosu'}</h1><p>{en ? 'Prepare multiple crops from one local image.' : 'Tek bir yerel görselden farklı boyutlarda çıktılar hazırla.'}</p></div></header>
     <section className="panel asset-panel"><h2>{en ? 'Source image' : 'Kaynak görsel'}</h2>
-      <label className="asset-file">{en ? 'Choose image' : 'Görsel seç'}<input type="file" accept="image/png,image/jpeg,image/webp" disabled={saving} onChange={event => { setFile(event.target.files?.[0]); event.target.value = '' }}/></label>
+      <label className="asset-file">{en ? 'Choose image' : 'Görsel seç'}<input type="file" accept="image/png,image/jpeg,image/webp" disabled={saving || exporting} onChange={event => { setFile(event.target.files?.[0]); event.target.value = '' }}/></label>
       <small>{en ? 'PNG, JPEG or WebP up to 20 MB. The filename, fingerprint and crop settings are saved to the project.' : 'PNG, JPEG veya WebP, en fazla 20 MB. Projeye dosya adı, parmak izi ve kırpma ayarları kaydedilir.'}</small>
       {project.assetRecipe && <p>{en ? 'Saved source' : 'Kayıtlı kaynak'} · {project.assetRecipe.sourceName}</p>}
       {reading && <p role="status"><LoaderCircle className="spin" size={16}/> {en ? 'Reading image…' : 'Görsel okunuyor…'}</p>}
@@ -139,9 +199,9 @@ export function AssetStudioPage({ onSaved, notify }: {
     </section>
     {error && <p className="storyboard-error" role="alert">{error}</p>}
     <section className="panel asset-panel"><div className="asset-head"><h2>{en ? 'Output variants' : 'Çıktı varyantları'}</h2>
-      <button className="button button-quiet" disabled={variants.length >= 8 || saving} onClick={add}><Plus size={14}/> {en ? 'Add custom' : 'Özel ekle'}</button></div>
+      <button className="button button-quiet" disabled={variants.length >= 8 || saving || exporting} onClick={add}><Plus size={14}/> {en ? 'Add custom' : 'Özel ekle'}</button></div>
       <div className="asset-tabs">{variants.map(item => <button key={item.id} aria-pressed={selected === item.id} onClick={() => setSelected(item.id)}>{item.name} · {item.width}×{item.height}</button>)}</div>
-      {active && <div className="asset-layout"><fieldset className="asset-fields" disabled={saving}>
+      {active && <div className="asset-layout"><fieldset className="asset-fields" disabled={saving || exporting}>
         <label>{en ? 'Name' : 'Ad'}<input maxLength={80} value={active.name} onChange={event => update({ name: event.target.value })}/></label>
         <div className="asset-size"><label>{en ? 'Width' : 'Genişlik'}<input type="number" min={64} max={4096} value={active.width} onChange={event => update({ width: Number(event.target.value) })}/></label>
           <label>{en ? 'Height' : 'Yükseklik'}<input type="number" min={64} max={4096} value={active.height} onChange={event => update({ height: Number(event.target.value) })}/></label></div>
@@ -154,6 +214,7 @@ export function AssetStudioPage({ onSaved, notify }: {
         {source && crop && <>
           <p>{en ? 'Click the source to move the crop focus.' : 'Kırpma odağını taşımak için kaynak görsele dokun.'}</p>
           <div className="asset-source" onPointerDown={event => {
+            if (saving || exporting) return
             const rect = event.currentTarget.getBoundingClientRect()
             update({ x: Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width)), y: Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height)) })
           }}><img src={source.url} alt={en ? 'Source image' : 'Kaynak görsel'} draggable={false}/>
@@ -164,8 +225,21 @@ export function AssetStudioPage({ onSaved, notify }: {
         {source && sizeValid && <div className="asset-output"><canvas ref={canvas}/>{guide && <span/>}</div>}
         {!sizeValid && <p role="alert">{en ? 'Dimensions must be 64–4096 px and at most 16 MP.' : 'Boyutlar 64–4096 px ve en fazla 16 MP olmalı.'}</p>}
       </div></div>}
-      <div className="asset-actions"><button className="button button-quiet" disabled={!source || !sizeValid} onClick={download}><Download size={15}/> PNG</button>
-        <button className="button button-primary" disabled={!source || saving} onClick={() => void save()}><Save size={15}/> {en ? 'Save recipe' : 'Reçeteyi kaydet'}</button></div>
+      <div className="asset-actions"><button className="button button-quiet" disabled={!source || !sizeValid || exporting} onClick={download}><Download size={15}/> PNG</button>
+        <button className="button button-primary" disabled={!source || saving || exporting} onClick={() => void save()}><Save size={15}/> {en ? 'Save recipe' : 'Reçeteyi kaydet'}</button></div>
     </section>
+    {source && <section className="panel asset-panel">
+      <div className="asset-head"><h2>{en ? 'Export preflight' : 'Çıktı ön kontrolü'}</h2>
+        <button className="button button-primary" disabled={saving || exporting || !packageValid} onClick={() => void exportPackage()}><Download size={15}/> ZIP</button></div>
+      <small>{en ? 'Checks crop upscaling. ZIP includes PNGs, crop settings and a SHA-256 delivery manifest. Maximum 150 MB.' : 'Kırpma sonrası büyütmeyi kontrol eder. ZIP, PNG dosyalarını, kırpma ayarlarını ve SHA-256 teslim manifestini içerir. Üst sınır 150 MB.'}</small>
+      <div className="asset-preflight">{variants.map(item => {
+        const check = assetPreflight(source.image.naturalWidth, source.image.naturalHeight, item)
+        return <div key={item.id}><button type="button" onClick={() => setSelected(item.id)}>{item.name} · {item.width}×{item.height}</button>
+          <span data-quality={check?.quality ?? 'invalid'}>{!check ? (en ? 'Invalid size' : 'Geçersiz boyut') : check.quality === 'native'
+            ? (en ? 'No upscaling' : 'Büyütme yok') : (en ? 'Upscaling' : 'Büyütme') + ' ' + check.scale.toFixed(2) + '×'}</span></div>
+      })}</div>
+      {exporting && <div className="asset-actions"><span role="status">{progress} / {variants.length} PNG</span>
+        <button className="button button-quiet" onClick={cancelPackage}>{en ? 'Cancel' : 'İptal'}</button></div>}
+    </section>}
   </main>
 }
