@@ -15,6 +15,11 @@
 .asset-fields label{display:grid;gap:4px;font-size:12px;font-weight:600}
 .asset-fields input:not([type=range]){width:100%;min-width:0;border:1px solid #dce0d0;border-radius:5px;background:#fff;color:#41463a;padding:7px;font:inherit}
 .asset-fields input[type=range]{accent-color:#81964c;width:100%}
+.asset-overlay-fields{display:grid;gap:9px;border-top:1px solid #dce0d0;padding-top:10px}
+.asset-overlay-fields .asset-guide-toggle{display:flex}
+.asset-overlay-fields textarea,.asset-overlay-fields select{width:100%;min-width:0;border:1px solid #dce0d0;border-radius:5px;background:#fff;color:#41463a;padding:7px;font:inherit}
+.asset-overlay-fields textarea{resize:vertical}
+[data-theme=dark] .asset-overlay-fields textarea,[data-theme=dark] .asset-overlay-fields select{background:#292d24;color:#e0e4d6;border-color:#424838}
 .asset-size{flex-wrap:nowrap}.asset-size label{flex:1;min-width:0}
 .asset-previews{display:grid;gap:10px;justify-items:start;min-width:0}
 .asset-source{position:relative;display:inline-block;max-width:100%;overflow:hidden;cursor:crosshair;line-height:0}

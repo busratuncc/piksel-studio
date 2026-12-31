@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft, Download, ImagePlus, LoaderCircle, Plus, Save, Trash2 } from 'lucide-react'
 import { api } from './api'
 import type { Project } from './types'
 import { assetCrop, assetPresets, assetRecipeSignature, newAssetVariant, validVariantSize, validateAssetRecipe, type AssetRecipe, type AssetVariant } from './assetStudio'
 import { assetPreflight, createStoredZip, maxPackageBytes, variantFilename } from './assetPackage'
+import { browserOverlayLayout, paintOverlay } from './assetTypography'
+import { OverlayFields } from './OverlayFields'
 import type { DeliveryManifest } from './deliveryManifest'
 import { usePreferences } from './preferences'
 import './assetStudio.css'
@@ -30,6 +32,7 @@ function draw(canvas: HTMLCanvasElement, image: HTMLImageElement, variant: Asset
   if (!context) return false
   context.imageSmoothingQuality = 'high'
   context.drawImage(image, crop.x, crop.y, crop.width, crop.height, 0, 0, canvas.width, canvas.height)
+  if (variant.overlay?.text.trim() && !paintOverlay(context, variant.overlay, variant.width, variant.height)) return false
   return true
 }
 
@@ -53,6 +56,11 @@ export function AssetStudioPage({ onSaved, notify }: {
   const [guide, setGuide] = useState(true)
   const canvas = useRef<HTMLCanvasElement>(null)
   const active = variants.find(item => item.id === selected)
+  const textLayouts = useMemo(() => new Map(variants.map(item => [item.id,
+    item.overlay?.text.trim() && validVariantSize(item.width, item.height) ? browserOverlayLayout(item.overlay, item.width, item.height) : undefined
+  ])), [variants])
+  const textFits = (item: AssetVariant) => !item.overlay?.text.trim() || textLayouts.get(item.id)?.fits === true
+  const activeTextLayout = active ? textLayouts.get(active.id) : undefined
   useEffect(() => () => { exportToken.current++ }, [id])
   useEffect(() => {
     let live = true
@@ -134,7 +142,7 @@ export function AssetStudioPage({ onSaved, notify }: {
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'PNG oluşturulamadı.') }
   }
   const exportPackage = async () => {
-    if (!source || !variants.every(item => assetPreflight(source.image.naturalWidth, source.image.naturalHeight, item)) || saving) return
+    if (!source || !variants.every(item => assetPreflight(source.image.naturalWidth, source.image.naturalHeight, item) && textFits(item)) || saving) return
     const token = ++exportToken.current
     setProgress(0); setError('')
     try {
@@ -184,7 +192,7 @@ export function AssetStudioPage({ onSaved, notify }: {
   const crop = source && active ? assetCrop(source.image.naturalWidth, source.image.naturalHeight, active) : null
   const sizeValid = !!active && validVariantSize(active.width, active.height)
   const exporting = progress !== null
-  const packageValid = variants.every(item => validVariantSize(item.width, item.height))
+  const packageValid = variants.every(item => validVariantSize(item.width, item.height) && textFits(item))
   return <main className="page-content asset-studio">
     <Link className="back-link" to={'/projects/' + encodeURIComponent(id)}><ArrowLeft size={16}/> {en ? 'Back to project' : 'Projeye dön'} · {project.name}</Link>
     <header className="asset-hero"><span><ImagePlus size={24}/></span><div><div className="eyebrow">PIKSEL STUDIO</div>
@@ -208,6 +216,7 @@ export function AssetStudioPage({ onSaved, notify }: {
         <label>{en ? 'Horizontal focus' : 'Yatay odak'}<input type="range" min={0} max={1} step={0.01} value={active.x} onChange={event => update({ x: Number(event.target.value) })}/></label>
         <label>{en ? 'Vertical focus' : 'Dikey odak'}<input type="range" min={0} max={1} step={0.01} value={active.y} onChange={event => update({ y: Number(event.target.value) })}/></label>
         <label>{en ? 'Zoom' : 'Yakınlaştırma'} · {active.zoom.toFixed(2)}×<input type="range" min={1} max={3} step={0.05} value={active.zoom} onChange={event => update({ zoom: Number(event.target.value) })}/></label>
+        <OverlayFields overlay={active.overlay} onChange={overlay => update({ overlay })} en={en}/>
         <button className="button button-quiet" disabled={variants.length <= 1} onClick={remove}><Trash2 size={14}/> {en ? 'Remove variant' : 'Varyantı kaldır'}</button>
       </fieldset>
       <div className="asset-previews">
@@ -224,8 +233,12 @@ export function AssetStudioPage({ onSaved, notify }: {
         </>}
         {source && sizeValid && <div className="asset-output"><canvas ref={canvas}/>{guide && <span/>}</div>}
         {!sizeValid && <p role="alert">{en ? 'Dimensions must be 64–4096 px and at most 16 MP.' : 'Boyutlar 64–4096 px ve en fazla 16 MP olmalı.'}</p>}
+        {active.overlay?.text.trim() && !textFits(active) && <p role="alert">{en ? 'Text does not fit. Shorten it or increase the canvas size.' : 'Metin sığmıyor. Metni kısalt veya çıktı boyutunu artır.'}</p>}
+        {activeTextLayout && <p>{en ? 'Text contrast' : 'Metin kontrastı'} · {activeTextLayout.contrast === null
+          ? (en ? 'Depends on image background' : 'Görselin arka planına bağlı') : activeTextLayout.contrast.toFixed(2) + ':1'}
+          {activeTextLayout.contrast !== null && activeTextLayout.contrast < 4.5 && (en ? ' · Low contrast' : ' · Düşük kontrast')}</p>}
       </div></div>}
-      <div className="asset-actions"><button className="button button-quiet" disabled={!source || !sizeValid || exporting} onClick={download}><Download size={15}/> PNG</button>
+      <div className="asset-actions"><button className="button button-quiet" disabled={!source || !sizeValid || !active || !textFits(active) || exporting} onClick={download}><Download size={15}/> PNG</button>
         <button className="button button-primary" disabled={!source || saving || exporting} onClick={() => void save()}><Save size={15}/> {en ? 'Save recipe' : 'Reçeteyi kaydet'}</button></div>
     </section>
     {source && <section className="panel asset-panel">
@@ -235,6 +248,7 @@ export function AssetStudioPage({ onSaved, notify }: {
       <div className="asset-preflight">{variants.map(item => {
         const check = assetPreflight(source.image.naturalWidth, source.image.naturalHeight, item)
         return <div key={item.id}><button type="button" onClick={() => setSelected(item.id)}>{item.name} · {item.width}×{item.height}</button>
+          {!textFits(item) && <span data-quality="invalid">{en ? 'Text overflow' : 'Metin sığmıyor'}</span>}
           <span data-quality={check?.quality ?? 'invalid'}>{!check ? (en ? 'Invalid size' : 'Geçersiz boyut') : check.quality === 'native'
             ? (en ? 'No upscaling' : 'Büyütme yok') : (en ? 'Upscaling' : 'Büyütme') + ' ' + check.scale.toFixed(2) + '×'}</span></div>
       })}</div>
