@@ -5,7 +5,10 @@ import { api } from './api'
 import type { Project } from './types'
 import { assetCrop, assetPresets, assetRecipeSignature, newAssetVariant, newTextOverlay, validVariantSize, validateAssetRecipe, type AssetRecipe, type AssetVariant } from './assetStudio'
 import { assetPreflight, createStoredZip, maxPackageBytes, variantFilename } from './assetPackage'
-import { browserOverlayLayout, paintOverlay } from './assetTypography'
+import { browserOverlayLayout } from './assetTypography'
+import { drawAsset } from './assetRender'
+import { exportVariantSettings, reviewedShortlist } from './assetReview'
+import { VariantReviewPanel } from './VariantReviewPanel'
 import { OverlayFields } from './OverlayFields'
 import { BrandPalettePanel } from './BrandPalettePanel'
 import { applyBrandColors } from './brandColorMatch'
@@ -23,21 +26,6 @@ function downloadBlob(blob: Blob, name: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
-function draw(canvas: HTMLCanvasElement, image: HTMLImageElement, variant: AssetVariant, preview: boolean) {
-  if (!validVariantSize(variant.width, variant.height)) return false
-  const crop = assetCrop(image.naturalWidth, image.naturalHeight, variant)
-  if (!crop) return false
-  const scale = preview ? Math.min(1, 480 / Math.max(variant.width, variant.height)) : 1
-  canvas.width = Math.max(1, Math.round(variant.width * scale))
-  canvas.height = Math.max(1, Math.round(variant.height * scale))
-  const context = canvas.getContext('2d')
-  if (!context) return false
-  context.imageSmoothingQuality = 'high'
-  context.drawImage(image, crop.x, crop.y, crop.width, crop.height, 0, 0, canvas.width, canvas.height)
-  if (variant.overlay?.text.trim() && !paintOverlay(context, variant.overlay, variant.width, variant.height)) return false
-  return true
-}
-
 export function AssetStudioPage({ onSaved, notify }: {
   onSaved: () => Promise<void>; notify: (message: string, type?: 'success' | 'error') => void
 }) {
@@ -51,6 +39,7 @@ export function AssetStudioPage({ onSaved, notify }: {
   const [reading, setReading] = useState(false)
   const [saving, setSaving] = useState(false)
   const [progress, setProgress] = useState<number | null>(null)
+  const [exportCount, setExportCount] = useState(0)
   const exportToken = useRef(0)
   const [error, setError] = useState('')
   const [variants, setVariants] = useState<AssetVariant[]>(defaults)
@@ -103,7 +92,7 @@ export function AssetStudioPage({ onSaved, notify }: {
     return () => { live = false; if (url) URL.revokeObjectURL(url) }
   }, [file, en])
   useEffect(() => {
-    if (canvas.current && source && active) draw(canvas.current, source.image, active, true)
+    if (canvas.current && source && active) drawAsset(canvas.current, source.image, active, true)
   }, [source, active])
   const update = (patch: Partial<AssetVariant>) => setVariants(current => current.map(item => item.id === selected ? { ...item, ...patch } : item))
   const applyPalette = (foreground: string, background: string, all: boolean) => {
@@ -139,7 +128,7 @@ export function AssetStudioPage({ onSaved, notify }: {
     if (!source || !active) return
     try {
       const output = document.createElement('canvas')
-      if (!draw(output, source.image, active, false)) throw new Error(en ? 'Invalid output dimensions.' : 'Çıktı boyutları geçersiz.')
+      if (!drawAsset(output, source.image, active, false)) throw new Error(en ? 'Invalid output dimensions.' : 'Çıktı boyutları geçersiz.')
       output.toBlob(blob => {
         if (!blob) { setError(en ? 'PNG export failed.' : 'PNG oluşturulamadı.'); return }
         const url = URL.createObjectURL(blob)
@@ -148,19 +137,23 @@ export function AssetStudioPage({ onSaved, notify }: {
       }, 'image/png')
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'PNG oluşturulamadı.') }
   }
-  const exportPackage = async () => {
-    if (!source || !variants.every(item => assetPreflight(source.image.naturalWidth, source.image.naturalHeight, item) && textFits(item)) || saving) return
+  const exportPackage = async (onlyShortlist = false) => {
+    if (!source || saving) return
+    const shortlist = reviewedShortlist(variants, source.hash)
+    if (onlyShortlist && (shortlist.stale.length || !shortlist.selected.length)) return
+    const items = onlyShortlist ? shortlist.selected : variants.map((variant, index) => ({ variant, index }))
+    if (!items.every(({ variant }) => assetPreflight(source.image.naturalWidth, source.image.naturalHeight, variant) && textFits(variant))) return
     const token = ++exportToken.current
-    setProgress(0); setError('')
+    setProgress(0); setExportCount(items.length); setError('')
     try {
       const entries: Array<{ name: string; data: Uint8Array }> = []
       const assets: DeliveryManifest['assets'] = []
       const outputs = []
       let size = 0
-      for (const [index, variant] of variants.entries()) {
+      for (const [position, { index, variant }] of items.entries()) {
         if (token !== exportToken.current) return
         const output = document.createElement('canvas')
-        if (!draw(output, source.image, variant, false)) throw new Error('PNG oluşturulamadı.')
+        if (!drawAsset(output, source.image, variant, false)) throw new Error('PNG oluşturulamadı.')
         const blob = await pngBlob(output)
         output.width = 1; output.height = 1
         if (token !== exportToken.current) return
@@ -172,8 +165,9 @@ export function AssetStudioPage({ onSaved, notify }: {
         const name = variantFilename(variant, index)
         const sha256 = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('')
         entries.push({ name, data }); assets.push({ path: name, bytes: data.length, sha256 })
-        outputs.push({ file: name, variant, ...assetPreflight(source.image.naturalWidth, source.image.naturalHeight, variant) })
-        setProgress(index + 1)
+        outputs.push({ file: name, variant: exportVariantSettings(variant),
+          ...assetPreflight(source.image.naturalWidth, source.image.naturalHeight, variant) })
+        setProgress(position + 1)
       }
       const createdAt = new Date().toISOString()
       const manifest: DeliveryManifest = { format: 'piksel-delivery', version: 1, label: 'Piksel Studio PNG', createdAt, assets }
@@ -183,7 +177,7 @@ export function AssetStudioPage({ onSaved, notify }: {
         source: { name: source.name, sha256: source.hash, width: source.image.naturalWidth, height: source.image.naturalHeight }, outputs }) })
       const zip = createStoredZip(entries)
       if (token !== exportToken.current) return
-      downloadBlob(zip, 'piksel-visual-package.zip')
+      downloadBlob(zip, onlyShortlist ? 'piksel-visual-shortlist.zip' : 'piksel-visual-package.zip')
       notify(en ? 'ZIP package prepared.' : 'ZIP paketi hazırlandı.')
     } catch (reason) {
       if (token === exportToken.current) setError(reason instanceof Error ? reason.message : 'ZIP oluşturulamadı.')
@@ -200,6 +194,9 @@ export function AssetStudioPage({ onSaved, notify }: {
   const sizeValid = !!active && validVariantSize(active.width, active.height)
   const exporting = progress !== null
   const packageValid = variants.every(item => validVariantSize(item.width, item.height) && textFits(item))
+  const shortlist = source ? reviewedShortlist(variants, source.hash) : undefined
+  const shortlistReady = !!source && !!shortlist && shortlist.selected.every(({ variant }) =>
+    !!assetPreflight(source.image.naturalWidth, source.image.naturalHeight, variant) && textFits(variant))
   return <main className="page-content asset-studio">
     <Link className="back-link" to={'/projects/' + encodeURIComponent(id)}><ArrowLeft size={16}/> {en ? 'Back to project' : 'Projeye dön'} · {project.name}</Link>
     <header className="asset-hero"><span><ImagePlus size={24}/></span><div><div className="eyebrow">PIKSEL STUDIO</div>
@@ -214,7 +211,7 @@ export function AssetStudioPage({ onSaved, notify }: {
     </section>
     {error && <p className="storyboard-error" role="alert">{error}</p>}
     <BrandPalettePanel projectId={id} variants={variants} selected={selected} disabled={saving || exporting} en={en} onApply={applyPalette}/>
-    <section className="panel asset-panel"><div className="asset-head"><h2>{en ? 'Output variants' : 'Çıktı varyantları'}</h2>
+    <section id="asset-variant-editor" className="panel asset-panel"><div className="asset-head"><h2>{en ? 'Output variants' : 'Çıktı varyantları'}</h2>
       <button className="button button-quiet" disabled={variants.length >= 8 || saving || exporting} onClick={add}><Plus size={14}/> {en ? 'Add custom' : 'Özel ekle'}</button></div>
       <div className="asset-tabs">{variants.map(item => <button key={item.id} aria-pressed={selected === item.id} onClick={() => setSelected(item.id)}>{item.name} · {item.width}×{item.height}</button>)}</div>
       {active && <div className="asset-layout"><fieldset className="asset-fields" disabled={saving || exporting}>
@@ -260,8 +257,13 @@ export function AssetStudioPage({ onSaved, notify }: {
           <span data-quality={check?.quality ?? 'invalid'}>{!check ? (en ? 'Invalid size' : 'Geçersiz boyut') : check.quality === 'native'
             ? (en ? 'No upscaling' : 'Büyütme yok') : (en ? 'Upscaling' : 'Büyütme') + ' ' + check.scale.toFixed(2) + '×'}</span></div>
       })}</div>
-      {exporting && <div className="asset-actions"><span role="status">{progress} / {variants.length} PNG</span>
+      {exporting && <div className="asset-actions"><span role="status">{progress} / {exportCount} PNG</span>
         <button className="button button-quiet" onClick={cancelPackage}>{en ? 'Cancel' : 'İptal'}</button></div>}
     </section>}
+    {source && <VariantReviewPanel variants={variants} image={source.image} sourceHash={source.hash} selected={selected}
+      disabled={saving || exporting} exportReady={shortlistReady} en={en}
+      onSelect={variantId => { setSelected(variantId); document.getElementById('asset-variant-editor')?.scrollIntoView({ block: 'start' }) }}
+      onReview={(variantId, review) => setVariants(current => current.map(item => item.id === variantId ? { ...item, review } : item))}
+      onExport={() => void exportPackage(true)}/>}
   </main>
 }
