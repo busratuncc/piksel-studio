@@ -3,6 +3,7 @@ import { api } from './api'
 import type { WorkspaceBackup } from './workspaceBackup'
 import type { Project } from './types'
 import { newShotPlan, storyboardSignature, type StoryboardScene } from './storyboard'
+import { manifestSignature, type DeliveryManifest } from './deliveryManifest'
 
 class RestoreStorage implements Storage {
   private values = new Map<string, string>()
@@ -18,6 +19,19 @@ const project = (id: string): Project => ({ id, name: `Proje ${id}`, client: 'St
 
 describe('project restore API', () => {
   afterEach(() => vi.unstubAllGlobals())
+
+  it('saves delivery references with conflict and backup validation', async () => {
+    const storage = new RestoreStorage()
+    storage.setItem('piksel-studio-projects-v1', JSON.stringify([project('delivery')]))
+    vi.stubGlobal('localStorage', storage)
+    const manifest: DeliveryManifest = { format: 'piksel-delivery', version: 1, label: 'Final', createdAt: '2027-01-10T10:00:00.000Z',
+      assets: [{ path: 'logo.svg', bytes: 12, sha256: 'a'.repeat(64) }] }
+    const saved = await api.saveDeliveryManifest('delivery', manifest, '')
+    expect(saved.deliveryManifest).toEqual(manifest)
+    await expect(api.saveDeliveryManifest('delivery', manifest, '')).rejects.toThrow('Teslim manifesti değişti')
+    await expect(api.replaceProjects([{ ...saved, deliveryManifest: { ...manifest, assets: [] } }])).rejects.toThrow('Teslim manifesti geçersiz')
+    expect(manifestSignature((await api.getProject('delivery'))?.deliveryManifest)).toBe(manifestSignature(manifest))
+  })
 
   it('saves storyboard changes with a conflict check and validates backups', async () => {
     const storage = new RestoreStorage()

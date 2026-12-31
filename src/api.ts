@@ -13,6 +13,7 @@ import type { BriefCoverageEntry } from './creativeUtils'
 import { generateCreativeDirection } from './creativeUtils'
 import { validateBriefRevision, type BriefRevision } from './briefRevisions'
 import { storyboardSignature, validateStoryboard, type StoryboardScene } from './storyboard'
+import { manifestSignature, validateDeliveryManifest, type DeliveryManifest } from './deliveryManifest'
 import { validateProjectList } from './projectBackup'
 import { validateWorkspaceBackup, type WorkspaceBackup } from './workspaceBackup'
 import { validateExperimentPlan, validateExperimentResult, type CreativeExperiment, type ExperimentPlan, type ExperimentResult } from './creativeExperiment'
@@ -595,6 +596,18 @@ export const api = {
     await wait(450)
     const project: Project = { ...input, id: crypto.randomUUID(), tasks: [], updatedAt: new Date().toISOString() }
     write([project, ...read()]); return structuredClone(project)
+  },
+  async saveDeliveryManifest(projectId: string, manifest: DeliveryManifest, expectedSignature: string): Promise<Project> {
+    await wait(200)
+    const projects = read()
+    const project = projects.find(item => item.id === projectId)
+    if (!project) throw new Error('Proje bulunamadı.')
+    if (manifestSignature(project.deliveryManifest) !== expectedSignature) throw new Error('Teslim manifesti değişti. Güncel kaydı yeniden yükle.')
+    if (!validateDeliveryManifest(manifest)) throw new Error('Teslim manifesti geçersiz.')
+    project.deliveryManifest = structuredClone({ ...manifest, label: manifest.label.trim() })
+    project.updatedAt = new Date().toISOString()
+    write(projects)
+    return structuredClone(project)
   },
   async saveProjectStoryboard(projectId: string, scenes: StoryboardScene[], expectedSignature: string): Promise<Project> {
     await wait(200)

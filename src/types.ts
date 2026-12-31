@@ -1,6 +1,7 @@
 import type { CreativeExperiment } from './creativeExperiment'
 import type { ScenarioHistory } from './deliveryScenario'
 import type { StoryboardScene } from './storyboard'
+import type { DeliveryManifest } from './deliveryManifest'
 
 export type ProjectStatus = 'Devam ediyor' | 'Planlama' | 'Tamamlandı'
 export type TaskStatus = 'Yapılacak' | 'Devam ediyor' | 'Tamamlandı'
@@ -28,6 +29,7 @@ export type Project = {
   tasks: Task[]
   creativeExperiments?: CreativeExperiment[]
   storyboard?: StoryboardScene[]
+  deliveryManifest?: DeliveryManifest
   scenarioHistory?: ScenarioHistory[]
   archivedTasks?: Task[]
   customFields?: BoardCustomField[]
