@@ -31,6 +31,12 @@ describe('project restore API', () => {
     await expect(api.saveDeliveryManifest('delivery', manifest, '')).rejects.toThrow('Teslim manifesti değişti')
     await expect(api.replaceProjects([{ ...saved, deliveryManifest: { ...manifest, assets: [] } }])).rejects.toThrow('Teslim manifesti geçersiz')
     expect(manifestSignature((await api.getProject('delivery'))?.deliveryManifest)).toBe(manifestSignature(manifest))
+    let current = saved
+    for (let version = 2; version <= 7; version++) {
+      current = await api.saveDeliveryManifest('delivery', { ...manifest, label: 'v' + version }, manifestSignature(current.deliveryManifest))
+    }
+    expect(current.deliveryHistory?.map(entry => entry.label)).toEqual(['v6', 'v5', 'v4', 'v3', 'v2'])
+    await expect(api.replaceProjects([{ ...current, deliveryHistory: [{ ...manifest, assets: [] }] }])).rejects.toThrow('Teslim geçmişi geçersiz')
   })
 
   it('saves storyboard changes with a conflict check and validates backups', async () => {

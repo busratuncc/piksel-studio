@@ -13,7 +13,7 @@ import type { BriefCoverageEntry } from './creativeUtils'
 import { generateCreativeDirection } from './creativeUtils'
 import { validateBriefRevision, type BriefRevision } from './briefRevisions'
 import { storyboardSignature, validateStoryboard, type StoryboardScene } from './storyboard'
-import { manifestSignature, validateDeliveryManifest, type DeliveryManifest } from './deliveryManifest'
+import { manifestSignature, maxDeliveryHistory, validateDeliveryManifest, type DeliveryManifest } from './deliveryManifest'
 import { validateProjectList } from './projectBackup'
 import { validateWorkspaceBackup, type WorkspaceBackup } from './workspaceBackup'
 import { validateExperimentPlan, validateExperimentResult, type CreativeExperiment, type ExperimentPlan, type ExperimentResult } from './creativeExperiment'
@@ -604,6 +604,7 @@ export const api = {
     if (!project) throw new Error('Proje bulunamadı.')
     if (manifestSignature(project.deliveryManifest) !== expectedSignature) throw new Error('Teslim manifesti değişti. Güncel kaydı yeniden yükle.')
     if (!validateDeliveryManifest(manifest)) throw new Error('Teslim manifesti geçersiz.')
+    if (project.deliveryManifest) project.deliveryHistory = [project.deliveryManifest, ...(project.deliveryHistory ?? [])].slice(0, maxDeliveryHistory)
     project.deliveryManifest = structuredClone({ ...manifest, label: manifest.label.trim() })
     project.updatedAt = new Date().toISOString()
     write(projects)

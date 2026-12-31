@@ -2,6 +2,7 @@ export type DeliveryAsset = { path: string; bytes: number; sha256: string }
 export type DeliveryManifest = { format: 'piksel-delivery'; version: 1; label: string; createdAt: string; assets: DeliveryAsset[] }
 export const maxDeliveryFiles = 200
 export const maxDeliveryFileBytes = 100 * 1024 * 1024
+export const maxDeliveryHistory = 5
 
 export function validAssetPath(path: string) {
   return !!path && path.length <= 500 && !/[\\\u0000-\u001f\u007f]/u.test(path) &&
@@ -54,4 +55,23 @@ export function compareDeliveryAssets(reference: DeliveryAsset[], current: Deliv
   }
   for (const asset of current) if (!expected.has(asset.path)) rows.push({ path: asset.path, status: 'extra' })
   return rows
+}
+
+export function deliveryComparisonReport(reference: DeliveryManifest, current: DeliveryAsset[], currentLabel: string, en = false) {
+  const rows = compareDeliveryAssets(reference.assets, current)
+  const old = new Map(reference.assets.map(asset => [asset.path, asset]))
+  const next = new Map(current.map(asset => [asset.path, asset]))
+  const counts = (status: typeof rows[number]['status']) => rows.filter(row => row.status === status).length
+  return [
+    en ? 'Piksel Studio · Delivery comparison' : 'Piksel Studio · Teslim karşılaştırması',
+    `${en ? 'Reference' : 'Referans'}: ${JSON.stringify(reference.label)} · ${reference.createdAt}`,
+    `${en ? 'Compared with' : 'Karşılaştırılan'}: ${JSON.stringify(currentLabel)}`,
+    en ? `Same: ${counts('same')} | Changed: ${counts('changed')} | Missing: ${counts('missing')} | Extra: ${counts('extra')}`
+      : `Aynı: ${counts('same')} | Değişmiş: ${counts('changed')} | Eksik: ${counts('missing')} | Yeni: ${counts('extra')}`,
+    '', ...rows.flatMap(row => [
+      `${row.status.toUpperCase()} ${JSON.stringify(row.path)}`,
+      ...(row.status !== 'same' && old.has(row.path) ? [`  ${en ? 'Before' : 'Önce'}: ${old.get(row.path)!.bytes} B · ${old.get(row.path)!.sha256}`] : []),
+      ...(row.status !== 'same' && next.has(row.path) ? [`  ${en ? 'After' : 'Sonra'}: ${next.get(row.path)!.bytes} B · ${next.get(row.path)!.sha256}`] : [])
+    ])
+  ].join('\n') + '\n'
 }

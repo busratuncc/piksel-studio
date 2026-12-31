@@ -30,6 +30,7 @@ export type Project = {
   creativeExperiments?: CreativeExperiment[]
   storyboard?: StoryboardScene[]
   deliveryManifest?: DeliveryManifest
+  deliveryHistory?: DeliveryManifest[]
   scenarioHistory?: ScenarioHistory[]
   archivedTasks?: Task[]
   customFields?: BoardCustomField[]

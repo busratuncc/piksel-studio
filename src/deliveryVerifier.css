@@ -8,6 +8,9 @@
 .verifier-actions,.verifier-summary,.verifier-save{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .verifier-actions label{position:relative;cursor:pointer}
 .verifier-actions label:focus-within{outline:2px solid #81964c;outline-offset:2px}
+.verifier-actions .verifier-version{display:flex;align-items:center;gap:6px;font-size:12px}
+.verifier-version select{max-width:260px;border:1px solid #dce0d0;border-radius:6px;padding:7px;background:#fff;color:#41463a;font:inherit}
+.verifier-result-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .verifier-actions input{position:absolute;width:1px;height:1px;opacity:0}
 .verifier-save{align-items:end}
 .verifier-save label{display:grid;gap:4px;font-size:12px;font-weight:600;flex:1;min-width:160px}
@@ -19,3 +22,4 @@
 .verifier-rows b{flex:none}.verifier-rows b[data-status=changed],.verifier-rows b[data-status=missing]{color:#b14c35}
 [data-theme=dark] .verifier-panel p,[data-theme=dark] .verifier-panel small,[data-theme=dark] .verifier-hero p{color:#b2b7a7}
 [data-theme=dark] .verifier-save input{background:#292d24;color:#e0e4d6;border-color:#424838}
+[data-theme=dark] .verifier-version select{background:#292d24;color:#e0e4d6;border-color:#424838}

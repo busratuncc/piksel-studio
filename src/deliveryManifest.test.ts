@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { compareDeliveryAssets, hashDeliveryFiles, validAssetPath, validateDeliveryManifest, type DeliveryAsset } from './deliveryManifest'
+import { compareDeliveryAssets, deliveryComparisonReport, hashDeliveryFiles, validAssetPath, validateDeliveryManifest, type DeliveryAsset } from './deliveryManifest'
 
 const asset = (path: string, hash = 'a'): DeliveryAsset => ({ path, bytes: 3, sha256: hash.repeat(64) })
 const manifest = () => ({ format: 'piksel-delivery', version: 1, label: 'Final', createdAt: '2027-01-01T00:00:00Z', assets: [asset('logo.svg')] })
@@ -29,5 +29,13 @@ describe('delivery manifest', () => {
   it('classifies unchanged, changed, missing and extra files', () => {
     const result = compareDeliveryAssets([asset('a'), asset('b'), asset('c')], [asset('a'), asset('b', 'b'), asset('d')])
     expect(result.map(row => row.status)).toEqual(['same', 'changed', 'missing', 'extra'])
+  })
+
+  it('exports a comparison report with before and after fingerprints', () => {
+    const report = deliveryComparisonReport({ ...manifest(), format: 'piksel-delivery', version: 1, assets: [asset('a'), asset('b')] }, [asset('a', 'b'), asset('c')], 'v2', true)
+    expect(report).toContain('Changed: 1 | Missing: 1 | Extra: 1')
+    expect(report).toContain('Before: 3 B · ' + 'a'.repeat(64))
+    expect(report).toContain('After: 3 B · ' + 'b'.repeat(64))
+    expect(report).toContain('MISSING "b"')
   })
 })
