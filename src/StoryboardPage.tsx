@@ -6,6 +6,7 @@ import type { Project } from './types'
 import { isStoryboardImageUrl, moveStoryboardScene, sceneAtTime, storyboardMarkdown, storyboardSignature, storyboardTimeline, validateStoryboard, type StoryboardScene } from './storyboard'
 import { usePreferences } from './preferences'
 import { storyboardCaptions, storyboardPacing } from './storyboardTiming'
+import { StoryboardColorFlow } from './ColorFlowPanel'
 import './storyboard.css'
 
 export function StoryboardPage({ onSaved, notify }: {
@@ -141,6 +142,7 @@ export function StoryboardPage({ onSaved, notify }: {
         <button type="button" className="button button-quiet" disabled={saving || item.recommended > 120} onClick={() => fitDuration(item.scene.id)}>{en ? 'Apply duration' : 'Süreyi uygula'}</button>
       </div>)}</div> : <span className="storyboard-pacing-ok">{en ? 'No fast narration detected.' : 'Hızlı anlatım tespit edilmedi.'}</span>}
     </section>
+    <StoryboardColorFlow scenes={scenes} activeId={activeId} onSelect={select} en={en}/>
     <div className="storyboard-layout">
       <section className="panel storyboard-preview"><h2>{en ? 'Sequence preview' : 'Akış önizlemesi'}</h2>
         <div className="storyboard-screen" style={{ backgroundColor: preview?.scene.color ?? '#394238' }}>
