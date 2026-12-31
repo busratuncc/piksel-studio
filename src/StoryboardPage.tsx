@@ -5,6 +5,7 @@ import { api } from './api'
 import type { Project } from './types'
 import { isStoryboardImageUrl, moveStoryboardScene, sceneAtTime, storyboardMarkdown, storyboardSignature, storyboardTimeline, validateStoryboard, type StoryboardScene } from './storyboard'
 import { usePreferences } from './preferences'
+import { storyboardCaptions, storyboardPacing } from './storyboardTiming'
 import './storyboard.css'
 
 export function StoryboardPage({ onSaved, notify }: {
@@ -27,6 +28,8 @@ export function StoryboardPage({ onSaved, notify }: {
   const elapsedRef = useRef(0)
   const dirty = storyboardSignature(scenes) !== baseline
   const timeline = useMemo(() => storyboardTimeline(scenes), [scenes])
+  const pacing = useMemo(() => storyboardPacing(scenes), [scenes])
+  const fastScenes = pacing.filter(item => item.tooFast)
   const preview = sceneAtTime(scenes, elapsed)
   const active = scenes.find(scene => scene.id === activeId)
   const seek = (time: number) => { elapsedRef.current = time; setElapsed(time) }
@@ -98,12 +101,20 @@ export function StoryboardPage({ onSaved, notify }: {
     if (dirty && !window.confirm(en ? 'Discard unsaved changes and reload?' : 'Kaydedilmemiş değişiklikler silinip kayıt yeniden yüklensin mi?')) return
     setRevision(value => value + 1)
   }
-  const download = () => {
+  const download = (format: 'md' | 'vtt' | 'srt' = 'md') => {
     const problem = validateStoryboard(scenes)
     if (problem) { setError(problem); return }
-    const url = URL.createObjectURL(new Blob([storyboardMarkdown(scenes).join('\n')], { type: 'text/markdown;charset=utf-8' }))
-    const link = document.createElement('a'); link.href = url; link.download = 'storyboard.md'; link.click()
+    const content = format === 'md' ? storyboardMarkdown(scenes).join('\n') : storyboardCaptions(scenes, format)
+    const url = URL.createObjectURL(new Blob([content], { type: 'text/plain;charset=utf-8' }))
+    const link = document.createElement('a'); link.href = url; link.download = `storyboard.${format}`; link.click()
     window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
+  const fitDuration = (sceneId: string) => {
+    const item = pacing.find(entry => entry.scene.id === sceneId)
+    if (!item || item.recommended > 120) return
+    setPlaying(false); setError('')
+    setScenes(current => current.map(scene => scene.id === sceneId ? { ...scene, seconds: item.recommended } : scene))
+    setActiveId(sceneId); seek(item.start)
   }
   if (loading) return <div className="loading-screen"><LoaderCircle className="spin" size={22}/></div>
   if (failed || !project) return <div className="page-content"><p role="alert">{en ? 'Project could not be loaded.' : 'Proje yüklenemedi.'}</p><button className="button button-quiet" onClick={reload}>{en ? 'Retry' : 'Tekrar dene'}</button></div>
@@ -116,9 +127,20 @@ export function StoryboardPage({ onSaved, notify }: {
       <h1>Storyboard</h1><p>{en ? 'Arrange scenes and preview the creative sequence.' : 'Sahneleri sırala ve yaratıcı akışı önizle.'}</p></div></header>
     <div className="storyboard-toolbar"><span>{dirty ? (en ? 'Unsaved changes' : 'Kaydedilmemiş değişiklikler') : (en ? 'Saved version' : 'Kayıtlı sürüm')} · {timeline.total} sn</span>
       <div><button className="button button-quiet" onClick={reload} disabled={saving}><RotateCcw size={14}/>{en ? 'Reload' : 'Yenile'}</button>
-        <button className="button button-quiet" onClick={download} disabled={!scenes.length}><Download size={14}/> Markdown</button>
+        <button className="button button-quiet" onClick={() => download()} disabled={!scenes.length}><Download size={14}/> Markdown</button>
+        <button className="button button-quiet" onClick={() => download('vtt')} disabled={!pacing.some(item => item.words)}><Download size={14}/> VTT</button>
+        <button className="button button-quiet" onClick={() => download('srt')} disabled={!pacing.some(item => item.words)}><Download size={14}/> SRT</button>
         <button className="button button-primary" onClick={() => void save()} disabled={!dirty || saving}>{saving ? <LoaderCircle className="spin" size={14}/> : <Save size={14}/>} {en ? 'Save' : 'Kaydet'}</button></div></div>
     {error && <p className="storyboard-error" role="alert">{error}</p>}
+    <section className="panel storyboard-pacing">
+      <div><h2>{en ? 'Narration pacing' : 'Anlatım temposu'}</h2>
+        <p>{en ? 'Estimated at 150 words/min and 17 characters/sec. Review timings before publishing captions.' : 'Dakikada 150 kelime ve saniyede 17 karakter üzerinden tahmin edilir. Altyazıları yayımlamadan önce zamanlamayı kontrol et.'}</p></div>
+      {fastScenes.length ? <div className="storyboard-pacing-list">{fastScenes.map(item => <div key={item.scene.id}>
+        <button type="button" className="storyboard-pacing-select" onClick={() => select(item.scene.id)}>{item.scene.title}</button>
+        <span>{item.scene.seconds} → {item.recommended} sn</span>
+        <button type="button" className="button button-quiet" disabled={saving || item.recommended > 120} onClick={() => fitDuration(item.scene.id)}>{en ? 'Apply duration' : 'Süreyi uygula'}</button>
+      </div>)}</div> : <span className="storyboard-pacing-ok">{en ? 'No fast narration detected.' : 'Hızlı anlatım tespit edilmedi.'}</span>}
+    </section>
     <div className="storyboard-layout">
       <section className="panel storyboard-preview"><h2>{en ? 'Sequence preview' : 'Akış önizlemesi'}</h2>
         <div className="storyboard-screen" style={{ backgroundColor: preview?.scene.color ?? '#394238' }}>
