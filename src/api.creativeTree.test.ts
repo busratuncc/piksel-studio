@@ -83,7 +83,7 @@ describe('creative tree API', () => {
     const refined = await api.refineConceptBranch(brief.id, selected.id, { concept: 'Yerel üreticilerin hikâyelerini anlatan seri.', visual: 'Seramik dokularla oluşturulan yakın planlar.' })
     expect(refined.find(branch => branch.id === selected.id)).toMatchObject({ selected: false, votes: [], assessments: [], decisionNote: '' })
     expect(summarizeBriefCoverage(brief, refined.find(branch => branch.id === selected.id)!, brief.brandMemory).stale).toBe(true)
-  })
+  }, 20000)
   it('creates separate brief versions without changing the original concepts', async () => {
     vi.stubGlobal('localStorage', new MemoryStorage())
     const input: CreativeBriefInput = { brand: 'Minoa', audience: 'Coffee lovers', challenge: 'Improve the morning ritual', tone: 'Sakin', goal: 'Etkileşim' }

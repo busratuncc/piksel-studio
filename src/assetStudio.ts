@@ -1,10 +1,10 @@
 export const overlayFonts = ['sans', 'serif', 'mono'] as const
 export const overlayAlignments = ['left', 'center', 'right'] as const
 export const overlayPositions = ['top', 'center', 'bottom'] as const
-export const overlayPanels = ['none', 'dark', 'light'] as const
+export const overlayPanels = ['none', 'dark', 'light', 'custom'] as const
 export type TextOverlay = {
   text: string; font: typeof overlayFonts[number]; align: typeof overlayAlignments[number]
-  position: typeof overlayPositions[number]; size: number; color: string; panel: typeof overlayPanels[number]
+  position: typeof overlayPositions[number]; size: number; color: string; panel: typeof overlayPanels[number]; panelColor?: string
 }
 export type AssetVariant = { id: string; name: string; width: number; height: number; x: number; y: number; zoom: number; overlay?: TextOverlay }
 export const newTextOverlay = (): TextOverlay => ({ text: '', font: 'sans', align: 'left', position: 'bottom', size: 8, color: '#FFFFFF', panel: 'dark' })
@@ -13,7 +13,9 @@ export function validTextOverlay(value: unknown): value is TextOverlay {
   const o = value as Partial<TextOverlay>
   return typeof o.text === 'string' && o.text.length <= 120 && overlayFonts.includes(o.font!) &&
     overlayAlignments.includes(o.align!) && overlayPositions.includes(o.position!) && overlayPanels.includes(o.panel!) &&
-    Number.isFinite(o.size) && o.size! >= 3 && o.size! <= 14 && typeof o.color === 'string' && /^#[a-f0-9]{6}$/i.test(o.color)
+    Number.isFinite(o.size) && o.size! >= 3 && o.size! <= 14 && typeof o.color === 'string' && /^#[a-f0-9]{6}$/i.test(o.color) &&
+    (o.panelColor === undefined || (typeof o.panelColor === 'string' && /^#[a-f0-9]{6}$/i.test(o.panelColor))) &&
+    (o.panel !== 'custom' || !!o.panelColor)
 }
 export type AssetRecipe = { sourceName: string; sourceHash: string; variants: AssetVariant[]; updatedAt: string }
 export const assetPresets = [
@@ -49,7 +51,7 @@ export function validateAssetRecipe(value: unknown): value is AssetRecipe {
 export function assetRecipeSignature(recipe?: AssetRecipe) {
   return recipe ? JSON.stringify([recipe.sourceName, recipe.sourceHash, recipe.updatedAt,
     recipe.variants.map(v => [v.id, v.name, v.width, v.height, v.x, v.y, v.zoom,
-      v.overlay ? [v.overlay.text, v.overlay.font, v.overlay.align, v.overlay.position, v.overlay.size, v.overlay.color, v.overlay.panel] : null])]) : ''
+      v.overlay ? [v.overlay.text, v.overlay.font, v.overlay.align, v.overlay.position, v.overlay.size, v.overlay.color, v.overlay.panel, v.overlay.panelColor ?? ''] : null])]) : ''
 }
 
 export function assetCrop(sourceWidth: number, sourceHeight: number, variant: Pick<AssetVariant, 'width' | 'height' | 'x' | 'y' | 'zoom'>) {

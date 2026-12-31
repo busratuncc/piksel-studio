@@ -3,10 +3,12 @@ import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft, Download, ImagePlus, LoaderCircle, Plus, Save, Trash2 } from 'lucide-react'
 import { api } from './api'
 import type { Project } from './types'
-import { assetCrop, assetPresets, assetRecipeSignature, newAssetVariant, validVariantSize, validateAssetRecipe, type AssetRecipe, type AssetVariant } from './assetStudio'
+import { assetCrop, assetPresets, assetRecipeSignature, newAssetVariant, newTextOverlay, validVariantSize, validateAssetRecipe, type AssetRecipe, type AssetVariant } from './assetStudio'
 import { assetPreflight, createStoredZip, maxPackageBytes, variantFilename } from './assetPackage'
 import { browserOverlayLayout, paintOverlay } from './assetTypography'
 import { OverlayFields } from './OverlayFields'
+import { BrandPalettePanel } from './BrandPalettePanel'
+import { applyBrandColors } from './brandColorMatch'
 import type { DeliveryManifest } from './deliveryManifest'
 import { usePreferences } from './preferences'
 import './assetStudio.css'
@@ -104,6 +106,11 @@ export function AssetStudioPage({ onSaved, notify }: {
     if (canvas.current && source && active) draw(canvas.current, source.image, active, true)
   }, [source, active])
   const update = (patch: Partial<AssetVariant>) => setVariants(current => current.map(item => item.id === selected ? { ...item, ...patch } : item))
+  const applyPalette = (foreground: string, background: string, all: boolean) => {
+    setVariants(current => current.map(item => (all ? !!item.overlay : item.id === selected)
+      ? { ...item, overlay: applyBrandColors(item.overlay ?? newTextOverlay(), foreground, background) } : item))
+    notify(en ? 'Brand colors applied to the draft.' : 'Marka renkleri taslağa uygulandı.')
+  }
   const add = () => {
     if (variants.length >= 8) return
     const next = newAssetVariant({ name: en ? 'Custom' : 'Özel', width: 1080, height: 1080 }, crypto.randomUUID())
@@ -206,6 +213,7 @@ export function AssetStudioPage({ onSaved, notify }: {
         {project.assetRecipe && project.assetRecipe.sourceHash !== source.hash && <b> · {en ? 'Source differs from saved image' : 'Kayıtlı kaynaktan farklı'}</b>}</p>}
     </section>
     {error && <p className="storyboard-error" role="alert">{error}</p>}
+    <BrandPalettePanel projectId={id} variants={variants} selected={selected} disabled={saving || exporting} en={en} onApply={applyPalette}/>
     <section className="panel asset-panel"><div className="asset-head"><h2>{en ? 'Output variants' : 'Çıktı varyantları'}</h2>
       <button className="button button-quiet" disabled={variants.length >= 8 || saving || exporting} onClick={add}><Plus size={14}/> {en ? 'Add custom' : 'Özel ekle'}</button></div>
       <div className="asset-tabs">{variants.map(item => <button key={item.id} aria-pressed={selected === item.id} onClick={() => setSelected(item.id)}>{item.name} · {item.width}×{item.height}</button>)}</div>

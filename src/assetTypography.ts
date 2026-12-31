@@ -5,7 +5,7 @@ const families: Record<TextOverlay['font'], string> = {
   sans: 'Arial, sans-serif', serif: 'Georgia, serif', mono: '"Courier New", monospace'
 }
 export const overlayFont = (font: TextOverlay['font'], size: number) => '700 ' + size + 'px ' + families[font]
-export const overlayPanelColor = (panel: TextOverlay['panel']) => panel === 'dark' ? '#141414' : panel === 'light' ? '#FFFFFF' : null
+export const overlayPanelColor = (panel: TextOverlay['panel'], custom?: string) => panel === 'dark' ? '#141414' : panel === 'light' ? '#FFFFFF' : panel === 'custom' ? custom ?? '#141414' : null
 type Measure = (text: string, size: number, font: TextOverlay['font']) => number
 
 function wrap(text: string, width: number, size: number, font: TextOverlay['font'], measure: Measure) {
@@ -53,7 +53,7 @@ export function layoutOverlay(overlay: TextOverlay, width: number, height: numbe
   const boxX = overlay.align === 'left' ? margin : overlay.align === 'right' ? width - margin - boxWidth : (width - boxWidth) / 2
   const boxY = overlay.position === 'top' ? margin : overlay.position === 'bottom' ? height - margin - boxHeight : (height - boxHeight) / 2
   const textX = overlay.align === 'left' ? boxX + padding : overlay.align === 'right' ? boxX + boxWidth - padding : width / 2
-  const panelColor = overlayPanelColor(overlay.panel)
+  const panelColor = overlayPanelColor(overlay.panel, overlay.panelColor)
   return { ...result, boxX, boxY, boxWidth, boxHeight, textX, textY: boxY + padding, panelColor,
     contrast: panelColor ? contrastRatio(overlay.color, panelColor) : null }
 }

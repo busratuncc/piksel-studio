@@ -34,6 +34,13 @@
 .asset-preflight button{border:0;background:transparent;color:inherit;text-decoration:underline;cursor:pointer;text-align:left}
 .asset-preflight span{border-radius:5px;padding:4px 7px;background:#e5ebd2;color:#414d2d}
 .asset-preflight span[data-quality=upscale],.asset-preflight span[data-quality=high-upscale],.asset-preflight span[data-quality=invalid]{background:#f8e6d4;color:#864727}
+.brand-palette-panel h2,.brand-swatches{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.brand-swatches button{display:flex;align-items:center;gap:6px;border:1px solid #dce0d0;background:transparent;color:inherit;border-radius:6px;padding:5px 8px;cursor:pointer;font-size:11px}
+.brand-swatches button[aria-pressed=true]{outline:2px solid #81964c;outline-offset:1px}
+.brand-swatches i{width:19px;height:19px;border-radius:4px;border:1px solid #8886}
+.brand-foreground{display:grid;gap:4px;font-size:12px;font-weight:600;max-width:280px}
+.brand-foreground select{font:inherit;padding:7px;border:1px solid #dce0d0;border-radius:5px;background:#fff;color:#41463a}
+[data-theme=dark] .brand-foreground select{background:#292d24;color:#e0e4d6;border-color:#424838}
 [data-theme=dark] .asset-fields input:not([type=range]){background:#292d24;color:#e0e4d6;border-color:#424838}
 [data-theme=dark] .asset-hero p,[data-theme=dark] .asset-panel p,[data-theme=dark] .asset-panel small{color:#b2b7a7}
 @media(max-width:760px){.asset-layout{grid-template-columns:1fr}}
