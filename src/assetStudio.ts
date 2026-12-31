@@ -7,6 +7,13 @@ export type TextOverlay = {
   position: typeof overlayPositions[number]; size: number; color: string; panel: typeof overlayPanels[number]; panelColor?: string
 }
 export type VariantReview = { shortlisted: boolean; note: string; signature: string }
+export type SubjectRegion = { x: number; y: number; width: number; height: number }
+export function validSubjectRegion(value: unknown): value is SubjectRegion {
+  if (!value || typeof value !== 'object') return false
+  const r = value as SubjectRegion
+  return [r.x, r.y, r.width, r.height].every(Number.isFinite) && r.x >= 0 && r.y >= 0 &&
+    r.width >= 0.01 && r.height >= 0.01 && r.x + r.width <= 1.000000001 && r.y + r.height <= 1.000000001
+}
 export type AssetVariant = { id: string; name: string; width: number; height: number; x: number; y: number; zoom: number; overlay?: TextOverlay; review?: VariantReview }
 export const newTextOverlay = (): TextOverlay => ({ text: '', font: 'sans', align: 'left', position: 'bottom', size: 8, color: '#FFFFFF', panel: 'dark' })
 export function validTextOverlay(value: unknown): value is TextOverlay {
@@ -18,7 +25,7 @@ export function validTextOverlay(value: unknown): value is TextOverlay {
     (o.panelColor === undefined || (typeof o.panelColor === 'string' && /^#[a-f0-9]{6}$/i.test(o.panelColor))) &&
     (o.panel !== 'custom' || !!o.panelColor)
 }
-export type AssetRecipe = { sourceName: string; sourceHash: string; variants: AssetVariant[]; updatedAt: string }
+export type AssetRecipe = { sourceName: string; sourceHash: string; variants: AssetVariant[]; updatedAt: string; subjectRegion?: SubjectRegion }
 export const assetPresets = [
   { name: 'Kare', width: 1080, height: 1080 },
   { name: 'Dikey', width: 1080, height: 1920 },
@@ -38,6 +45,7 @@ export function validateAssetRecipe(value: unknown): value is AssetRecipe {
   if (typeof recipe.sourceName !== 'string' || !recipe.sourceName.trim() || recipe.sourceName.length > 255 ||
     typeof recipe.sourceHash !== 'string' || !/^[a-f0-9]{64}$/.test(recipe.sourceHash) ||
     typeof recipe.updatedAt !== 'string' || !Number.isFinite(Date.parse(recipe.updatedAt)) ||
+    (recipe.subjectRegion !== undefined && !validSubjectRegion(recipe.subjectRegion)) ||
     !Array.isArray(recipe.variants) || !recipe.variants.length || recipe.variants.length > 8) return false
   const ids = new Set<string>()
   for (const v of recipe.variants) {
@@ -52,7 +60,7 @@ export function validateAssetRecipe(value: unknown): value is AssetRecipe {
   return true
 }
 export function assetRecipeSignature(recipe?: AssetRecipe) {
-  return recipe ? JSON.stringify([recipe.sourceName, recipe.sourceHash, recipe.updatedAt,
+  return recipe ? JSON.stringify([recipe.sourceName, recipe.sourceHash, recipe.updatedAt, recipe.subjectRegion ?? null,
     recipe.variants.map(v => [v.id, v.name, v.width, v.height, v.x, v.y, v.zoom,
       v.overlay ? [v.overlay.text, v.overlay.font, v.overlay.align, v.overlay.position, v.overlay.size, v.overlay.color, v.overlay.panel, v.overlay.panelColor ?? ''] : null,
       v.review ? [v.review.shortlisted, v.review.note, v.review.signature] : null])]) : ''

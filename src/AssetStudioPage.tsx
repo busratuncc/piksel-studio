@@ -3,12 +3,14 @@ import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft, Download, ImagePlus, LoaderCircle, Plus, Save, Trash2 } from 'lucide-react'
 import { api } from './api'
 import type { Project } from './types'
-import { assetCrop, assetPresets, assetRecipeSignature, newAssetVariant, newTextOverlay, validVariantSize, validateAssetRecipe, type AssetRecipe, type AssetVariant } from './assetStudio'
+import { assetCrop, assetPresets, assetRecipeSignature, newAssetVariant, newTextOverlay, validVariantSize, validateAssetRecipe, type AssetRecipe, type AssetVariant, type SubjectRegion } from './assetStudio'
 import { assetPreflight, createStoredZip, maxPackageBytes, variantFilename } from './assetPackage'
 import { browserOverlayLayout } from './assetTypography'
 import { drawAsset } from './assetRender'
 import { exportVariantSettings, reviewedShortlist } from './assetReview'
 import { VariantReviewPanel } from './VariantReviewPanel'
+import { SubjectGuardPanel } from './SubjectGuardPanel'
+import { subjectVisibility, suggestSubjectCrop } from './subjectCrop'
 import { OverlayFields } from './OverlayFields'
 import { BrandPalettePanel } from './BrandPalettePanel'
 import { applyBrandColors } from './brandColorMatch'
@@ -36,6 +38,8 @@ export function AssetStudioPage({ onSaved, notify }: {
   const [failed, setFailed] = useState(false)
   const [file, setFile] = useState<File>()
   const [source, setSource] = useState<Source>()
+  const [subjectRegion, setSubjectRegion] = useState<SubjectRegion>()
+  const sourceHashRef = useRef('')
   const [reading, setReading] = useState(false)
   const [saving, setSaving] = useState(false)
   const [progress, setProgress] = useState<number | null>(null)
@@ -56,10 +60,12 @@ export function AssetStudioPage({ onSaved, notify }: {
   useEffect(() => {
     let live = true
     setLoading(true); setFailed(false); setProject(undefined); setFile(undefined); setSource(undefined); setError(''); setProgress(null)
+    setSubjectRegion(undefined); sourceHashRef.current = ''
     api.getProject(id).then(found => {
       if (!live) return
       if (!found) { setFailed(true); return }
       setProject(found)
+      setSubjectRegion(found.assetRecipe?.subjectRegion); sourceHashRef.current = found.assetRecipe?.sourceHash ?? ''
       const next = found.assetRecipe?.variants ?? defaults()
       setVariants(next); setSelected(next[0].id)
     }).catch(() => { if (live) setFailed(true) }).finally(() => { if (live) setLoading(false) })
@@ -84,6 +90,8 @@ export function AssetStudioPage({ onSaved, notify }: {
         if (!live) return
         if (image.naturalWidth * image.naturalHeight > 50_000_000) throw new Error(en ? 'Source exceeds 50 megapixels.' : 'Kaynak görsel 50 megapikseli aşıyor.')
         const hash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('')
+        if (sourceHashRef.current && sourceHashRef.current !== hash) setSubjectRegion(undefined)
+        sourceHashRef.current = hash
         setSource({ image, url, name: file.name, hash })
       } catch (reason) { if (live) setError(reason instanceof Error ? reason.message : (en ? 'Image could not be read.' : 'Görsel okunamadı.')) }
       finally { if (live) setReading(false) }
@@ -100,6 +108,16 @@ export function AssetStudioPage({ onSaved, notify }: {
       ? { ...item, overlay: applyBrandColors(item.overlay ?? newTextOverlay(), foreground, background) } : item))
     notify(en ? 'Brand colors applied to the draft.' : 'Marka renkleri taslağa uygulandı.')
   }
+  const optimizeSubject = (variantId?: string) => {
+    if (!source || !subjectRegion) return
+    setVariants(current => current.map(variant => {
+      if (variantId && variant.id !== variantId) return variant
+      const width = source.image.naturalWidth, height = source.image.naturalHeight
+      if ((subjectVisibility(width, height, variant, subjectRegion) ?? 1) >= 1 - 1e-8) return variant
+      const suggestion = suggestSubjectCrop(width, height, variant, subjectRegion)
+      return suggestion ? { ...variant, ...suggestion } : variant
+    }))
+  }
   const add = () => {
     if (variants.length >= 8) return
     const next = newAssetVariant({ name: en ? 'Custom' : 'Özel', width: 1080, height: 1080 }, crypto.randomUUID())
@@ -112,7 +130,7 @@ export function AssetStudioPage({ onSaved, notify }: {
   }
   const save = async () => {
     if (!source || !project) return
-    const recipe: AssetRecipe = { sourceName: source.name, sourceHash: source.hash, variants, updatedAt: new Date().toISOString() }
+    const recipe: AssetRecipe = { sourceName: source.name, sourceHash: source.hash, variants, subjectRegion, updatedAt: new Date().toISOString() }
     if (!validateAssetRecipe(recipe)) { setError(en ? 'Check names and dimensions.' : 'Adları ve boyutları kontrol et.'); return }
     if (project.assetRecipe && project.assetRecipe.sourceHash !== source.hash &&
       !window.confirm(en ? 'Replace the saved source fingerprint with this image?' : 'Kayıtlı kaynak parmak izi bu görselle değiştirilsin mi?')) return
@@ -174,7 +192,7 @@ export function AssetStudioPage({ onSaved, notify }: {
       const encode = (value: unknown) => new TextEncoder().encode(JSON.stringify(value, null, 2))
       entries.push({ name: 'delivery-manifest.json', data: encode(manifest) })
       entries.push({ name: 'asset-recipe.json', data: encode({ format: 'piksel-asset-package', version: 1, createdAt,
-        source: { name: source.name, sha256: source.hash, width: source.image.naturalWidth, height: source.image.naturalHeight }, outputs }) })
+        source: { name: source.name, sha256: source.hash, width: source.image.naturalWidth, height: source.image.naturalHeight }, subjectRegion, outputs }) })
       const zip = createStoredZip(entries)
       if (token !== exportToken.current) return
       downloadBlob(zip, onlyShortlist ? 'piksel-visual-shortlist.zip' : 'piksel-visual-package.zip')
@@ -211,6 +229,8 @@ export function AssetStudioPage({ onSaved, notify }: {
     </section>
     {error && <p className="storyboard-error" role="alert">{error}</p>}
     <BrandPalettePanel projectId={id} variants={variants} selected={selected} disabled={saving || exporting} en={en} onApply={applyPalette}/>
+    {source && <SubjectGuardPanel key={source.hash} url={source.url} width={source.image.naturalWidth} height={source.image.naturalHeight}
+      region={subjectRegion} variants={variants} disabled={saving || exporting} en={en} onChange={setSubjectRegion} onOptimize={optimizeSubject}/>}
     <section id="asset-variant-editor" className="panel asset-panel"><div className="asset-head"><h2>{en ? 'Output variants' : 'Çıktı varyantları'}</h2>
       <button className="button button-quiet" disabled={variants.length >= 8 || saving || exporting} onClick={add}><Plus size={14}/> {en ? 'Add custom' : 'Özel ekle'}</button></div>
       <div className="asset-tabs">{variants.map(item => <button key={item.id} aria-pressed={selected === item.id} onClick={() => setSelected(item.id)}>{item.name} · {item.width}×{item.height}</button>)}</div>
