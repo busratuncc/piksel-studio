@@ -14,6 +14,7 @@ import { generateCreativeDirection } from './creativeUtils'
 import { validateBriefRevision, type BriefRevision } from './briefRevisions'
 import { storyboardSignature, validateStoryboard, type StoryboardScene } from './storyboard'
 import { manifestSignature, maxDeliveryHistory, validateDeliveryManifest, type DeliveryManifest } from './deliveryManifest'
+import { assetRecipeSignature, validateAssetRecipe, type AssetRecipe } from './assetStudio'
 import { validateProjectList } from './projectBackup'
 import { validateWorkspaceBackup, type WorkspaceBackup } from './workspaceBackup'
 import { validateExperimentPlan, validateExperimentResult, type CreativeExperiment, type ExperimentPlan, type ExperimentResult } from './creativeExperiment'
@@ -596,6 +597,18 @@ export const api = {
     await wait(450)
     const project: Project = { ...input, id: crypto.randomUUID(), tasks: [], updatedAt: new Date().toISOString() }
     write([project, ...read()]); return structuredClone(project)
+  },
+  async saveAssetRecipe(projectId: string, recipe: AssetRecipe, expectedSignature: string): Promise<Project> {
+    await wait(200)
+    const projects = read()
+    const project = projects.find(item => item.id === projectId)
+    if (!project) throw new Error('Proje bulunamadı.')
+    if (assetRecipeSignature(project.assetRecipe) !== expectedSignature) throw new Error('Görsel reçetesi değişti. Güncel kaydı yeniden yükle.')
+    if (!validateAssetRecipe(recipe)) throw new Error('Görsel reçetesi geçersiz.')
+    project.assetRecipe = structuredClone(recipe)
+    project.updatedAt = new Date().toISOString()
+    write(projects)
+    return structuredClone(project)
   },
   async saveDeliveryManifest(projectId: string, manifest: DeliveryManifest, expectedSignature: string): Promise<Project> {
     await wait(200)

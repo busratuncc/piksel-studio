@@ -4,6 +4,7 @@ import type { WorkspaceBackup } from './workspaceBackup'
 import type { Project } from './types'
 import { newShotPlan, storyboardSignature, type StoryboardScene } from './storyboard'
 import { manifestSignature, type DeliveryManifest } from './deliveryManifest'
+import { assetRecipeSignature, newAssetVariant, assetPresets, type AssetRecipe } from './assetStudio'
 
 class RestoreStorage implements Storage {
   private values = new Map<string, string>()
@@ -19,6 +20,18 @@ const project = (id: string): Project => ({ id, name: `Proje ${id}`, client: 'St
 
 describe('project restore API', () => {
   afterEach(() => vi.unstubAllGlobals())
+
+  it('saves and validates asset recipes without image contents', async () => {
+    const storage = new RestoreStorage()
+    storage.setItem('piksel-studio-projects-v1', JSON.stringify([project('assets')]))
+    vi.stubGlobal('localStorage', storage)
+    const recipe: AssetRecipe = { sourceName: 'photo.png', sourceHash: 'a'.repeat(64), updatedAt: '2027-01-10T10:00:00.000Z', variants: [newAssetVariant(assetPresets[0], 'square')] }
+    const saved = await api.saveAssetRecipe('assets', recipe, '')
+    expect(saved.assetRecipe).toEqual(recipe)
+    await expect(api.saveAssetRecipe('assets', recipe, '')).rejects.toThrow('Görsel reçetesi değişti')
+    await expect(api.replaceProjects([{ ...saved, assetRecipe: { ...recipe, variants: [] } }])).rejects.toThrow('Görsel reçetesi geçersiz')
+    expect(assetRecipeSignature(saved.assetRecipe)).toBe(assetRecipeSignature(recipe))
+  })
 
   it('saves delivery references with conflict and backup validation', async () => {
     const storage = new RestoreStorage()
