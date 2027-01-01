@@ -16,6 +16,7 @@ import { storyboardSignature, validateStoryboard, type StoryboardScene } from '.
 import { archiveStoryboard } from './storyboardHistory'
 import { manifestSignature, maxDeliveryHistory, validateDeliveryManifest, type DeliveryManifest } from './deliveryManifest'
 import { assetRecipeSignature, validateAssetRecipe, type AssetRecipe } from './assetStudio'
+import { archiveAssetRecipe } from './assetHistory'
 import { validateProjectList } from './projectBackup'
 import { validateWorkspaceBackup, type WorkspaceBackup } from './workspaceBackup'
 import { validateExperimentPlan, validateExperimentResult, type CreativeExperiment, type ExperimentPlan, type ExperimentResult } from './creativeExperiment'
@@ -611,8 +612,10 @@ export const api = {
     if (!project) throw new Error('Proje bulunamadı.')
     if (assetRecipeSignature(project.assetRecipe) !== expectedSignature) throw new Error('Görsel reçetesi değişti. Güncel kaydı yeniden yükle.')
     if (!validateAssetRecipe(recipe)) throw new Error('Görsel reçetesi geçersiz.')
+    const at = new Date().toISOString()
+    project.assetHistory = archiveAssetRecipe(project.assetHistory, project.assetRecipe, recipe, crypto.randomUUID(), at)
     project.assetRecipe = structuredClone(recipe)
-    project.updatedAt = new Date().toISOString()
+    project.updatedAt = at
     write(projects)
     return structuredClone(project)
   },

@@ -20,6 +20,8 @@ import { usePreferences } from './preferences'
 import { AssetAccessibilityPanel, accessibilityLabel } from './AssetAccessibilityPanel'
 import { accessibilityExport, accessibilityStatus } from './assetAccessibility'
 import { VisualAnnotationPanel } from './VisualAnnotationPanel'
+import { AssetVersionBrowser } from './AssetVersionBrowser'
+import { restoreAssetSettings } from './assetHistory'
 import './assetStudio.css'
 
 type Source = { image: HTMLImageElement; url: string; name: string; hash: string }
@@ -248,6 +250,11 @@ export function AssetStudioPage({ onSaved, notify, userInitials }: {
         {project.assetRecipe && project.assetRecipe.sourceHash !== source.hash && <b> · {en ? 'Source differs from saved image' : 'Kayıtlı kaynaktan farklı'}</b>}</p>}
     </section>
     {error && <p className="storyboard-error" role="alert">{error}</p>}
+    {!!project.assetHistory?.length && <AssetVersionBrowser history={project.assetHistory} variants={variants} selected={selected}
+      source={source} disabled={saving || exporting} en={en} onRestore={(targetId, archived) => {
+        setVariants(current => current.map(item => item.id === targetId ? restoreAssetSettings(item, archived) : item))
+        setSelected(targetId)
+      }}/>}
     <BrandPalettePanel projectId={id} variants={variants} selected={selected} disabled={saving || exporting} en={en} onApply={applyPalette}/>
     {source && <SubjectGuardPanel key={source.hash} url={source.url} width={source.image.naturalWidth} height={source.image.naturalHeight}
       region={subjectRegion} variants={variants} disabled={saving || exporting} en={en} onChange={setSubjectRegion} onOptimize={optimizeSubject} onPlace={placeSubjectText}/>}

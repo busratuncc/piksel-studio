@@ -4,6 +4,7 @@ import type { StoryboardScene } from './storyboard'
 import type { StoryboardVersion } from './storyboardHistory'
 import type { DeliveryManifest } from './deliveryManifest'
 import type { AssetRecipe } from './assetStudio'
+import type { AssetVersion } from './assetHistory'
 
 export type ProjectStatus = 'Devam ediyor' | 'Planlama' | 'Tamamlandı'
 export type TaskStatus = 'Yapılacak' | 'Devam ediyor' | 'Tamamlandı'
@@ -35,6 +36,7 @@ export type Project = {
   deliveryManifest?: DeliveryManifest
   deliveryHistory?: DeliveryManifest[]
   assetRecipe?: AssetRecipe
+  assetHistory?: AssetVersion[]
   scenarioHistory?: ScenarioHistory[]
   archivedTasks?: Task[]
   customFields?: BoardCustomField[]

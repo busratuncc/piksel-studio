@@ -4,6 +4,7 @@ import { validateStoryboard, type StoryboardScene } from './storyboard'
 import { validStoryboardHistory } from './storyboardHistory'
 import { maxDeliveryHistory, validateDeliveryManifest } from './deliveryManifest'
 import { validateAssetRecipe } from './assetStudio'
+import { validAssetHistory } from './assetHistory'
 import { validVisualTaskSource } from './visualFeedbackTasks'
 
 const isRecord = (value: unknown): value is Record<string, unknown> => Boolean(value && typeof value === 'object' && !Array.isArray(value))
@@ -24,6 +25,7 @@ export function validateProjectList(value: unknown): Project[] {
     if (!isRecord(project) || !isText(project.id) || !project.id.trim() || projectIds.has(project.id) || !isText(project.name) || !project.name.trim() || !isText(project.client) || !isText(project.description) || !isText(project.category) || !isText(project.color) || !validDate(project.deadline) || !statuses.includes(String(project.status)) || !isText(project.updatedAt) || !Array.isArray(project.tasks)) throw new Error('Yedekte geçersiz veya eksik proje bilgileri var.')
     projectIds.add(project.id)
     if (project.assetRecipe !== undefined && !validateAssetRecipe(project.assetRecipe)) throw new Error('Görsel reçetesi geçersiz.')
+    if (project.assetHistory !== undefined && !validAssetHistory(project.assetHistory)) throw new Error('Görsel sürüm geçmişi geçersiz.')
     if (project.deliveryManifest !== undefined && !validateDeliveryManifest(project.deliveryManifest)) throw new Error('Teslim manifesti geçersiz.')
     if (project.deliveryHistory !== undefined && (!project.deliveryManifest || !Array.isArray(project.deliveryHistory) ||
       project.deliveryHistory.length > maxDeliveryHistory || !project.deliveryHistory.every(validateDeliveryManifest))) throw new Error('Teslim geçmişi geçersiz.')
