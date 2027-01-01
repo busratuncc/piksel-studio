@@ -4,6 +4,7 @@ import type { AssetVersion } from './assetHistory'
 import type { AssetVariant } from './assetStudio'
 import { drawAsset } from './assetRender'
 import { compareVariantSettings } from './variantComparison'
+import { CropImpactMap } from './CropImpactMap'
 import './assetHistory.css'
 
 function VersionPreview({ image, variant }: { image: HTMLImageElement; variant: AssetVariant }) {
@@ -56,6 +57,7 @@ export function AssetVersionBrowser({ history, variants, selected, source, disab
           <article><b>{en ? 'Archived' : 'Arşiv'} · {archived.name}</b><VersionPreview image={source.image} variant={archived}/></article>
           <article><b>{en ? 'Draft' : 'Taslak'} · {target.name}</b><VersionPreview image={source.image} variant={target}/></article>
         </div>
+        <CropImpactMap image={source.image} a={archived} b={target} labelA={en ? 'Archived' : 'Arşiv'} labelB={en ? 'Draft' : 'Taslak'} en={en}/>
         <div className="asset-version-diff">{differences.length ? differences.map(row => <div key={row.key}>
           <b>{row.label}</b><span>{en ? 'Archived' : 'Arşiv'} · {row.left}</span><span>{en ? 'Draft' : 'Taslak'} · {row.right}</span>
         </div>) : <p>{en ? 'Visual settings match.' : 'Görsel ayarları aynı.'}</p>}</div>

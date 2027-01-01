@@ -5,6 +5,7 @@ import { drawAsset } from './assetRender'
 import { assetPreflight } from './assetPackage'
 import { isCurrentReview, visualSignature } from './assetReview'
 import { compareVariantSettings } from './variantComparison'
+import { CropImpactMap } from './CropImpactMap'
 import './variantComparison.css'
 
 function ComparisonPreview({ image, variant, sourceHash, en, disabled, onEdit, onReview }: {
@@ -55,6 +56,7 @@ export function VariantComparisonPanel({ variants, image, sourceHash, en, disabl
           <ArrowLeftRight size={14}/> {en ? 'Swap' : 'Yer değiştir'}</button></div>
       <div className="comparison-previews">{[left, right].map(item => <ComparisonPreview key={item.id} image={image} variant={item}
         sourceHash={sourceHash} en={en} disabled={disabled} onEdit={() => onSelect(item.id)} onReview={review => onReview(item.id, review)}/>)}</div>
+      <CropImpactMap image={image} a={left} b={right} labelA={left.name} labelB={right.name} en={en}/>
       <h3>{en ? 'Setting differences' : 'Ayar farklılıkları'}</h3>
       {rows.length ? <div className="comparison-rows">{rows.map(row => <div key={row.key}>
         <b>{row.label}</b><span><small>A</small> {row.left}</span><span><small>B</small> {row.right}</span>
