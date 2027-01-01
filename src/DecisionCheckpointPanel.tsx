@@ -10,8 +10,17 @@ import './decisionCheckpoint.css'
 const fieldNames: Record<string, string[][]> = {
   decision: [['Başlık', 'Title'], ['Tür', 'Type'], ['Gerekçe', 'Context'], ['Etki', 'Impact'], ['Sorumlu', 'Owner']],
   concept: [['Başlık', 'Title'], ['Konsept', 'Concept'], ['Görsel dil', 'Visual direction'], ['Seçildi', 'Selected'], ['Gerekçe', 'Reason']],
+  assessment: [['Değerlendirme sayısı', 'Assessment count'], ['Marka uyumu', 'Brand fit'], ['Kitle uyumu', 'Audience fit'], ['Özgünlük', 'Originality'], ['Uygulanabilirlik', 'Feasibility']],
   experiment: [['Başlık', 'Title'], ['Hipotez', 'Hypothesis'], ['Ölçüt', 'Metric'], ['A', 'A'], ['B', 'B'], ['Minimum gözlem', 'Minimum sample'], ['Hedef fark', 'Target difference'], ['Konsept', 'Concept'], ['Sonuç', 'Result']],
   task: [['Başlık', 'Title'], ['Açıklama', 'Description'], ['Durum', 'Status'], ['Teslim', 'Due'], ['Sorumlu', 'Owner']],
+}
+
+function displayValue(value: unknown, en: boolean): string {
+  if (value === undefined || value === null || value === '') return '—'
+  if (Array.isArray(value)) return value.map(item => displayValue(item, en)).join(' / ')
+  if (typeof value === 'boolean') return value ? (en ? 'Yes' : 'Evet') : (en ? 'No' : 'Hayır')
+  if (typeof value === 'number') return value.toLocaleString(en ? 'en-US' : 'tr-TR', { maximumFractionDigits: 2 })
+  return typeof value === 'string' ? value : JSON.stringify(value) ?? '—'
 }
 
 export function DecisionCheckpointPanel({ item, project, branches, onSaved, onRefresh, notify }: {
@@ -46,13 +55,24 @@ export function DecisionCheckpointPanel({ item, project, branches, onSaved, onRe
     {comparison.changes.length > 0 && <ul>{comparison.changes.map((change, index) => <li key={index}>
       {en ? ({ added: 'Added', removed: 'Removed', changed: 'Changed' })[change.kind] : ({ added: 'Eklendi', removed: 'Kaldırıldı', changed: 'Değişti' })[change.kind]} · {change.label}
     </li>)}</ul>}
+    {comparison.details.some(detail => detail.fields.length > 0) && <details className="checkpoint-diff">
+      <summary>{en ? 'Compare previous and current values' : 'Önceki ve güncel değerleri karşılaştır'}</summary>
+      {comparison.details.filter(detail => detail.fields.length > 0).map(detail => <div className="checkpoint-entry" key={detail.key}>
+        <b>{detail.label}{detail.key.startsWith('assessment:') ? ` · ${en ? 'Ratings' : 'Puanlar'}` : ''}</b>
+        {detail.fields.map(field => <div className="checkpoint-field-diff" key={field.index}>
+          <b>{fieldNames[detail.key.split(':')[0]]?.[field.index]?.[en ? 1 : 0] ?? field.index + 1}</b>
+          <span>{en ? 'Reviewed' : 'İncelenen'} · {displayValue(field.before, en)}</span>
+          <span>{en ? 'Current' : 'Güncel'} · {displayValue(field.after, en)}</span>
+        </div>)}
+      </div>)}
+    </details>}
     {current.missing.length > 0 && <p>{en ? 'Some linked records are missing. Repair the links before reviewing.' : 'Bazı bağlı kayıtlar bulunamadı. İncelemeden önce bağlantıları düzelt.'}</p>}
     <details><summary>{en ? 'Inspect current evidence' : 'Güncel dayanakları incele'}</summary>
       {current.entries.map(entry => {
         const kind = entry.key.split(':')[0]
         const fields = JSON.parse(entry.content) as unknown[]
         return <div className="checkpoint-entry" key={entry.key}><b>{entry.label}</b><dl>{fields.map((value, index) => value !== undefined && value !== null && value !== '' && <div key={index}>
-          <dt>{fieldNames[kind]?.[index]?.[en ? 1 : 0] ?? index}</dt><dd>{Array.isArray(value) ? value.join(' / ') : typeof value === 'boolean' ? (value ? (en ? 'Yes' : 'Evet') : (en ? 'No' : 'Hayır')) : String(value)}</dd>
+          <dt>{fieldNames[kind]?.[index]?.[en ? 1 : 0] ?? index}</dt><dd>{displayValue(value, en)}</dd>
         </div>)}</dl></div>
       })}
     </details>

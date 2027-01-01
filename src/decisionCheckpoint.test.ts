@@ -40,4 +40,27 @@ describe('decision evidence checkpoints', () => {
     expect(comparison.changes).toContainEqual({ label: 'Choose direction', kind: 'changed' })
     expect(comparison.changes).toContainEqual({ label: 'Direction', kind: 'added' })
   })
+
+  it('tracks aggregate concept ratings and shows the changed criterion values', () => {
+    const scores = { brandFit: 4, audienceFit: 3, originality: 4, feasibility: 5 }
+    const rated = { ...branch, assessments: [{ reviewer: 'EA', scores, note: '', updatedAt: 'first' }] }
+    const original = captureDecisionEvidence(decision, project, [rated])
+    const checkpoint = { reviewedAt: '', entries: original.entries }
+    const same = captureDecisionEvidence(decision, project, [{ ...rated, assessments: [{ reviewer: 'EA', scores, note: 'new note', updatedAt: 'later' }] }])
+    expect(compareDecisionCheckpoint(checkpoint, same).status).toBe('current')
+    const updated = captureDecisionEvidence(decision, project, [{ ...rated, assessments: [
+      { reviewer: 'EA', scores: { ...scores, originality: 2 }, note: '', updatedAt: 'later' },
+    ] }])
+    const comparison = compareDecisionCheckpoint(checkpoint, updated)
+    expect(comparison.status).toBe('changed')
+    expect(comparison.details).toContainEqual({ key: 'assessment:c', label: 'Direction', fields: [{ index: 3, before: 4, after: 2 }] })
+    expect(updated.entries.find(entry => entry.key === 'assessment:c')?.content).not.toContain('EA')
+  })
+
+  it('returns prior and current values for changed evidence fields', () => {
+    const original = captureDecisionEvidence(decision, project, [branch])
+    const updated = captureDecisionEvidence(decision, project, [{ ...branch, visual: 'New visual' }])
+    const comparison = compareDecisionCheckpoint({ reviewedAt: '', entries: original.entries }, updated)
+    expect(comparison.details).toContainEqual({ key: 'concept:c', label: 'Direction', fields: [{ index: 2, before: 'Visual', after: 'New visual' }] })
+  })
 })
