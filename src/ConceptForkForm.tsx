@@ -4,6 +4,8 @@ import { api } from './api'
 import { creativeConstraints, type ConceptBranch, type CreativeConstraint } from './creativeUtils'
 import { constraintPrompts, validateConceptFork } from './conceptFork'
 import { usePreferences } from './preferences'
+import { ConstraintLab } from './CreativeConstraintWorkbench'
+import type { LabDraft } from './constraintLab'
 import './conceptFork.css'
 
 const english: Record<CreativeConstraint, string> = {
@@ -36,6 +38,11 @@ export function ConceptForkForm({ branch, branches, onSaved, notify }: {
   const [rationale, setRationale] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const applyLab = (draft: LabDraft) => {
+    const edited = (concept !== branch.concept && !!concept) || (visual !== branch.visual && !!visual) || !!rationale
+    if (edited && !window.confirm(en ? 'Replace the edited concept, visual direction and rationale with the lab draft?' : 'Düzenlediğin konsept, görsel yön ve gerekçe laboratuvar taslağıyla değiştirilsin mi?')) return
+    setConstraint(draft.constraint); setConcept(draft.concept); setVisual(draft.visual); setRationale(draft.rationale); setError('')
+  }
   const start = () => {
     setTitle(''); setConcept(branch.concept); setVisual(branch.visual); setRationale('')
     setConstraint('Tersine çevir'); setError(''); setOpen(true)
@@ -55,6 +62,7 @@ export function ConceptForkForm({ branch, branches, onSaved, notify }: {
   if (!open) return <button type="button" className="concept-fork-open" onClick={start}><GitFork size={13}/> {en ? 'Create alternative' : 'Alternatif yön aç'}</button>
   return <form className="concept-fork-form" onSubmit={event => void save(event)}>
     <b>{en ? 'New direction from this concept' : 'Bu konseptten yeni yön'}</b>
+    <ConstraintLab sourceTitle={branch.title} en={en} onApply={applyLab}/>
     <label>{en ? 'Creative constraint' : 'Yaratıcı kısıt'}<select value={constraint} onChange={event => setConstraint(event.target.value as CreativeConstraint)}>
       {creativeConstraints.map(item => <option key={item} value={item}>{en ? english[item] : item}</option>)}
     </select></label>

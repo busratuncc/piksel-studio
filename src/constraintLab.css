@@ -1,0 +1,14 @@
+.constraint-lab{border:1px solid #dce2cd;border-radius:8px;padding:9px;min-width:0}
+.constraint-lab-toggle{display:flex;align-items:center;gap:6px;border:0;background:transparent;color:inherit;font:inherit;font-weight:600;cursor:pointer;text-align:left}
+.constraint-lab-body,.constraint-lab-preview{display:grid;gap:8px;min-width:0}
+.constraint-lab-body{margin-top:9px}
+.constraint-lab-body p,.constraint-lab-preview p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.constraint-lab-body label{display:grid;gap:4px;font-size:11px;font-weight:600}
+.constraint-lab-body input,.constraint-lab-body textarea{width:100%;min-width:0;border:1px solid #dce0d0;border-radius:6px;background:#fff;color:inherit;padding:7px;font:inherit;resize:vertical}
+.constraint-lab-options{display:flex;flex-wrap:wrap;gap:5px}
+.constraint-lab-options button{border:1px solid #dce0d0;border-radius:6px;padding:5px 7px;background:transparent;color:inherit;font:inherit;font-size:11px;cursor:pointer}
+.constraint-lab-options button[aria-pressed=true]{background:#e5ebd2;color:#435c29;border-color:#91a565}
+.constraint-lab-body>.button,.constraint-lab-preview>.button{justify-self:start;white-space:normal}
+.constraint-lab-preview{background:rgba(120,130,95,.1);border-radius:6px;padding:9px}
+[data-theme=dark] .constraint-lab,[data-theme=dark] .constraint-lab-options button,[data-theme=dark] .constraint-lab-body input,[data-theme=dark] .constraint-lab-body textarea{border-color:#424838}
+[data-theme=dark] .constraint-lab-body input,[data-theme=dark] .constraint-lab-body textarea{background:#292d24}
