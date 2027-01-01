@@ -14,6 +14,7 @@ import { StoryboardHistoryPanel } from './StoryboardHistoryPanel'
 import { ShotContinuityPanel } from './ShotContinuityPanel'
 import { ConceptStoryboardPanel } from './ConceptStoryboardPanel'
 import { StoryboardSourcePanel } from './StoryboardSourcePanel'
+import { applySourceReview } from './sourceReview'
 import './storyboard.css'
 
 export function StoryboardPage({ onSaved, notify }: {
@@ -152,6 +153,7 @@ export function StoryboardPage({ onSaved, notify }: {
       seek(storyboardTimeline(next).segments.find(segment => segment.scene.id === firstId)?.start ?? 0)
     }}/>
     <StoryboardSourcePanel key={id} projectId={id} scenes={scenes} en={en} onSelect={select}
+      onSourcesReviewed={review => setScenes(current => applySourceReview(current, review.ids, review.key, review.signature))}
       canNavigate={() => !dirty || window.confirm(en ? 'Leave without saving the storyboard?' : 'Storyboard’u kaydetmeden ayrılmak istiyor musun?')}
       onSourceChange={(sceneId, source) => {
         setScenes(current => current.map(scene => scene.id === sceneId ? { ...scene, source } : scene))

@@ -5,11 +5,12 @@ import { api } from './api'
 import { conceptSourceSignature } from './conceptStoryboard'
 import type { ConceptBranch } from './creativeUtils'
 import type { StoryboardScene } from './storyboard'
+import { SourceImpactReview, type SourceReviewSelection } from './SourceImpactReview'
 import './storyboardSource.css'
 
-export function StoryboardSourcePanel({ projectId, scenes, onSelect, onSourceChange, canNavigate, en }: {
+export function StoryboardSourcePanel({ projectId, scenes, onSelect, onSourceChange, onSourcesReviewed, canNavigate, en }: {
   projectId: string; scenes: StoryboardScene[]; onSelect: (id: string) => void
-  onSourceChange: (id: string, source?: StoryboardScene['source']) => void; canNavigate: () => boolean; en: boolean
+  onSourceChange: (id: string, source?: StoryboardScene['source']) => void; onSourcesReviewed: (review: SourceReviewSelection) => void; canNavigate: () => boolean; en: boolean
 }) {
   const linked = scenes.filter(scene => scene.source)
   const hasSources = linked.length > 0
@@ -45,16 +46,13 @@ export function StoryboardSourcePanel({ projectId, scenes, onSelect, onSourceCha
           <div className="source-actions"><button type="button" onClick={() => onSelect(scene.id)}>{en ? 'Open scene' : 'Sahneyi aç'}</button>
             {branch && <Link to={`/idea-studio?project=${encodeURIComponent(projectId)}&brief=${encodeURIComponent(source.briefId)}`}
               onClick={event => { if (!canNavigate()) event.preventDefault() }}>{en ? 'Open concept' : 'Konsepti aç'}</Link>}
-            {changed && branch && <button type="button" onClick={() => {
-              if (window.confirm(en ? 'Mark the current concept as reviewed? Scene content will stay unchanged.' : 'Güncel konsept incelendi olarak işaretlensin mi? Sahne içeriği korunur.'))
-                onSourceChange(scene.id, { ...source, signature: conceptSourceSignature(branch) })
-            }}>{en ? 'Mark source reviewed' : 'Kaynağı incelendi işaretle'}</button>}
             <button type="button" onClick={() => {
               if (window.confirm(en ? 'Remove this source link from the draft?' : 'Bu kaynak bağlantısı taslaktan kaldırılsın mı?')) onSourceChange(scene.id)
             }}>{en ? 'Detach' : 'Bağlantıyı kaldır'}</button>
           </div>
         </li>
       })}</ul>}
+    {branches && !failed && <SourceImpactReview scenes={scenes} branches={branches} en={en} onReview={onSourcesReviewed}/>}
     <small>{en ? 'Source review updates the link only. Save the storyboard to keep changes.' : 'İnceleme yalnızca kaynak bağlantısını günceller. Değişiklikler için storyboard’u kaydet.'}</small>
   </details>
 }
