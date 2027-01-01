@@ -6,6 +6,7 @@ import { constraintPrompts, validateConceptFork } from './conceptFork'
 import { usePreferences } from './preferences'
 import { ConstraintLab } from './CreativeConstraintWorkbench'
 import type { LabDraft } from './constraintLab'
+import { ConceptChangeComparison } from './ConceptChangeComparison'
 import './conceptFork.css'
 
 const english: Record<CreativeConstraint, string> = {
@@ -22,6 +23,7 @@ export function ConceptLineage({ branch, branches }: { branch: ConceptBranch; br
   return <aside className="concept-lineage">
     <b>{en ? 'Alternative from' : 'Kaynak yön'} · {parent?.title ?? (en ? 'Source unavailable' : 'Kaynak bulunamadı')}</b>
     <p>{en ? english[branch.fork.constraint] : branch.fork.constraint} · {branch.fork.rationale}</p>
+    {parent && parent.id !== branch.id && <ConceptChangeComparison parent={parent} branch={branch} en={en}/>}
   </aside>
 }
 

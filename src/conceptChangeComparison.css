@@ -1,0 +1,11 @@
+.concept-change-comparison{margin-top:8px;padding:8px;border:1px solid #dce2cd;border-radius:6px;min-width:0}
+.concept-change-comparison summary{cursor:pointer;font-weight:600}
+.concept-change-comparison>p,.concept-change-comparison>small{display:block;margin:7px 0;line-height:1.5}
+.concept-change-field{border-top:1px solid #dce2cd;padding:8px 0;min-width:0}
+.concept-change-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:5px}
+.concept-change-columns>div{min-width:0;background:rgba(120,130,95,.09);border-radius:4px;padding:6px}
+.concept-change-columns p{white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0}
+.concept-change-columns del{background:#f6d9cf;color:#743822;text-decoration:line-through}
+.concept-change-columns ins{background:#dcebc5;color:#34521b;text-decoration:underline}
+[data-theme=dark] .concept-change-comparison,[data-theme=dark] .concept-change-field{border-color:#424838}
+@media(max-width:480px){.concept-change-columns{grid-template-columns:1fr}}
