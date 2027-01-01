@@ -17,6 +17,8 @@ import { BrandPalettePanel } from './BrandPalettePanel'
 import { applyBrandColors } from './brandColorMatch'
 import type { DeliveryManifest } from './deliveryManifest'
 import { usePreferences } from './preferences'
+import { AssetAccessibilityPanel, accessibilityLabel } from './AssetAccessibilityPanel'
+import { accessibilityExport, accessibilityStatus } from './assetAccessibility'
 import './assetStudio.css'
 
 type Source = { image: HTMLImageElement; url: string; name: string; hash: string }
@@ -199,6 +201,8 @@ export function AssetStudioPage({ onSaved, notify }: {
       entries.push({ name: 'delivery-manifest.json', data: encode(manifest) })
       entries.push({ name: 'asset-recipe.json', data: encode({ format: 'piksel-asset-package', version: 1, createdAt,
         source: { name: source.name, sha256: source.hash, width: source.image.naturalWidth, height: source.image.naturalHeight }, subjectRegion, outputs }) })
+      entries.push({ name: 'asset-accessibility.json', data: encode(accessibilityExport(items.map(({ variant, index }) =>
+        ({ variant, file: variantFilename(variant, index) })), source.hash)) })
       const zip = createStoredZip(entries)
       if (token !== exportToken.current) return
       downloadBlob(zip, onlyShortlist ? 'piksel-visual-shortlist.zip' : 'piksel-visual-package.zip')
@@ -248,6 +252,7 @@ export function AssetStudioPage({ onSaved, notify }: {
         <label>{en ? 'Vertical focus' : 'Dikey odak'}<input type="range" min={0} max={1} step={0.01} value={active.y} onChange={event => update({ y: Number(event.target.value) })}/></label>
         <label>{en ? 'Zoom' : 'Yakınlaştırma'} · {active.zoom.toFixed(2)}×<input type="range" min={1} max={3} step={0.05} value={active.zoom} onChange={event => update({ zoom: Number(event.target.value) })}/></label>
         <OverlayFields overlay={active.overlay} onChange={overlay => update({ overlay })} en={en}/>
+        {source && <AssetAccessibilityPanel variant={active} sourceHash={source.hash} en={en} onChange={accessibility => update({ accessibility })}/>}
         <button className="button button-quiet" disabled={variants.length <= 1} onClick={remove}><Trash2 size={14}/> {en ? 'Remove variant' : 'Varyantı kaldır'}</button>
       </fieldset>
       <div className="asset-previews">
@@ -275,10 +280,11 @@ export function AssetStudioPage({ onSaved, notify }: {
     {source && <section className="panel asset-panel">
       <div className="asset-head"><h2>{en ? 'Export preflight' : 'Çıktı ön kontrolü'}</h2>
         <button className="button button-primary" disabled={saving || exporting || !packageValid} onClick={() => void exportPackage()}><Download size={15}/> ZIP</button></div>
-      <small>{en ? 'Checks crop upscaling. ZIP includes PNGs, crop settings and a SHA-256 delivery manifest. Maximum 150 MB.' : 'Kırpma sonrası büyütmeyi kontrol eder. ZIP, PNG dosyalarını, kırpma ayarlarını ve SHA-256 teslim manifestini içerir. Üst sınır 150 MB.'}</small>
+      <small>{en ? 'Checks upscaling and accessibility status. ZIP includes PNGs, crop settings, accessibility metadata and a SHA-256 manifest. Maximum 150 MB.' : 'Büyütme ve erişilebilirlik durumunu kontrol eder. ZIP, PNG, kırpma ayarları, erişilebilirlik bilgileri ve SHA-256 manifestini içerir. Üst sınır 150 MB.'}</small>
       <div className="asset-preflight">{variants.map(item => {
         const check = assetPreflight(source.image.naturalWidth, source.image.naturalHeight, item)
         return <div key={item.id}><button type="button" onClick={() => setSelected(item.id)}>{item.name} · {item.width}×{item.height}</button>
+          <span>{en ? 'Accessibility' : 'Erişilebilirlik'} · {accessibilityLabel(accessibilityStatus(item, source.hash), en)}</span>
           {!textFits(item) && <span data-quality="invalid">{en ? 'Text overflow' : 'Metin sığmıyor'}</span>}
           <span data-quality={check?.quality ?? 'invalid'}>{!check ? (en ? 'Invalid size' : 'Geçersiz boyut') : check.quality === 'native'
             ? (en ? 'No upscaling' : 'Büyütme yok') : (en ? 'Upscaling' : 'Büyütme') + ' ' + check.scale.toFixed(2) + '×'}</span></div>

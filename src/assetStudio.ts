@@ -7,6 +7,7 @@ export type TextOverlay = {
   position: typeof overlayPositions[number]; size: number; color: string; panel: typeof overlayPanels[number]; panelColor?: string
 }
 export type VariantReview = { shortlisted: boolean; note: string; signature: string }
+export type AssetAccessibility = { description: string; decorative: boolean; signature: string }
 export type SubjectRegion = { x: number; y: number; width: number; height: number }
 export function validSubjectRegion(value: unknown): value is SubjectRegion {
   if (!value || typeof value !== 'object') return false
@@ -14,7 +15,7 @@ export function validSubjectRegion(value: unknown): value is SubjectRegion {
   return [r.x, r.y, r.width, r.height].every(Number.isFinite) && r.x >= 0 && r.y >= 0 &&
     r.width >= 0.01 && r.height >= 0.01 && r.x + r.width <= 1.000000001 && r.y + r.height <= 1.000000001
 }
-export type AssetVariant = { id: string; name: string; width: number; height: number; x: number; y: number; zoom: number; overlay?: TextOverlay; review?: VariantReview }
+export type AssetVariant = { id: string; name: string; width: number; height: number; x: number; y: number; zoom: number; overlay?: TextOverlay; review?: VariantReview; accessibility?: AssetAccessibility }
 export const newTextOverlay = (): TextOverlay => ({ text: '', font: 'sans', align: 'left', position: 'bottom', size: 8, color: '#FFFFFF', panel: 'dark' })
 export function validTextOverlay(value: unknown): value is TextOverlay {
   if (!value || typeof value !== 'object') return false
@@ -54,7 +55,10 @@ export function validateAssetRecipe(value: unknown): value is AssetRecipe {
       !Number.isFinite(v.y) || v.y < 0 || v.y > 1 || !Number.isFinite(v.zoom) || v.zoom < 1 || v.zoom > 3 ||
       (v.overlay !== undefined && !validTextOverlay(v.overlay)) ||
       (v.review !== undefined && (!v.review || typeof v.review.shortlisted !== 'boolean' || typeof v.review.note !== 'string' ||
-        v.review.note.length > 300 || typeof v.review.signature !== 'string' || v.review.signature.length > 4000))) return false
+        v.review.note.length > 300 || typeof v.review.signature !== 'string' || v.review.signature.length > 4000)) ||
+      (v.accessibility !== undefined && (!v.accessibility || typeof v.accessibility.description !== 'string' ||
+        v.accessibility.description.length > 300 || typeof v.accessibility.decorative !== 'boolean' ||
+        typeof v.accessibility.signature !== 'string' || v.accessibility.signature.length > 5000))) return false
     ids.add(v.id)
   }
   return true
@@ -63,7 +67,8 @@ export function assetRecipeSignature(recipe?: AssetRecipe) {
   return recipe ? JSON.stringify([recipe.sourceName, recipe.sourceHash, recipe.updatedAt, recipe.subjectRegion ?? null,
     recipe.variants.map(v => [v.id, v.name, v.width, v.height, v.x, v.y, v.zoom,
       v.overlay ? [v.overlay.text, v.overlay.font, v.overlay.align, v.overlay.position, v.overlay.size, v.overlay.color, v.overlay.panel, v.overlay.panelColor ?? ''] : null,
-      v.review ? [v.review.shortlisted, v.review.note, v.review.signature] : null])]) : ''
+      v.review ? [v.review.shortlisted, v.review.note, v.review.signature] : null,
+      ...(v.accessibility ? [[v.accessibility.description, v.accessibility.decorative, v.accessibility.signature]] : [])])]) : ''
 }
 
 export function assetCrop(sourceWidth: number, sourceHeight: number, variant: Pick<AssetVariant, 'width' | 'height' | 'x' | 'y' | 'zoom'>) {

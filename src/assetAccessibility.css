@@ -1,0 +1,11 @@
+.asset-accessibility{display:grid;gap:8px;border:1px solid #dce2cd;padding:10px;border-radius:8px;min-width:0}
+.asset-accessibility h3{display:flex;align-items:center;gap:6px;font-size:14px;margin:0}
+.asset-accessibility p,.asset-accessibility small{font-size:11px;line-height:1.5;margin:0}
+.asset-accessibility label{display:grid;gap:5px;font-size:12px}
+.asset-accessibility .asset-accessibility-check{display:flex;align-items:center;gap:6px}
+.asset-fields .asset-accessibility-check input[type=checkbox]{width:auto;padding:0;margin:0}
+.asset-accessibility textarea{width:100%;min-width:0;padding:7px;border:1px solid #dce0d0;border-radius:5px;background:transparent;color:inherit;font:inherit;resize:vertical}
+.asset-accessibility-actions{display:flex;align-items:center;flex-wrap:wrap;gap:7px;font-size:11px}
+.asset-accessibility-actions span{background:rgba(120,130,95,.12);padding:4px 7px;border-radius:5px}
+.asset-accessibility-actions button{white-space:normal}
+[data-theme=dark] .asset-accessibility,[data-theme=dark] .asset-accessibility textarea{border-color:#424838}
