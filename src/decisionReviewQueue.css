@@ -1,0 +1,14 @@
+.decision-review-queue{padding:16px;margin:14px 0;border:1px solid #dfe4d3;border-radius:9px;display:grid;gap:8px}
+.decision-review-queue header,.decision-review-queue li a{display:flex;align-items:center;gap:9px}
+.queue-icon{width:35px;height:35px;display:grid;place-items:center;background:#e5ebd2;color:#647d3c;border-radius:8px;flex:none}
+.decision-review-queue h2{font:700 17px 'Manrope',sans-serif;margin:2px 0}
+.decision-review-queue header button{margin-left:auto;background:transparent;color:inherit;border:1px solid #dfe4d3;border-radius:6px;padding:6px;cursor:pointer}
+.decision-review-queue p,.decision-review-queue small{font-size:12px;color:#72776a;margin:0;line-height:1.5}
+.queue-toggle{justify-self:start;border:0;background:transparent;color:inherit;text-decoration:underline;cursor:pointer;padding:3px 0;font-size:12px}
+.decision-review-queue ul{list-style:none;margin:0;padding:0;display:grid;gap:5px}
+.decision-review-queue li a{padding:8px;border:1px solid #dfe4d3;border-radius:6px;text-decoration:none;color:inherit;flex-wrap:wrap;font-size:12px}
+.decision-review-queue li b{flex:1;min-width:100px;overflow-wrap:anywhere}
+.queue-reason{padding:4px 7px;border-radius:9px;background:#eaeae5;color:#62665d;font-size:10px}
+.queue-missing,.queue-changed{background:#f8e8d5;color:#815119}
+[data-theme=dark] .decision-review-queue,[data-theme=dark] .decision-review-queue li a{border-color:#424838}
+@media(max-width:560px){.decision-review-queue{padding:10px}}
