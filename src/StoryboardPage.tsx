@@ -13,6 +13,7 @@ import { StoryboardDurationPlanner } from './StoryboardDurationPlanner'
 import { StoryboardHistoryPanel } from './StoryboardHistoryPanel'
 import { ShotContinuityPanel } from './ShotContinuityPanel'
 import { ConceptStoryboardPanel } from './ConceptStoryboardPanel'
+import { StoryboardSourcePanel } from './StoryboardSourcePanel'
 import './storyboard.css'
 
 export function StoryboardPage({ onSaved, notify }: {
@@ -150,6 +151,11 @@ export function StoryboardPage({ onSaved, notify }: {
       setPlaying(false); setError(''); setScenes(next); setActiveId(firstId)
       seek(storyboardTimeline(next).segments.find(segment => segment.scene.id === firstId)?.start ?? 0)
     }}/>
+    <StoryboardSourcePanel key={id} projectId={id} scenes={scenes} en={en} onSelect={select}
+      canNavigate={() => !dirty || window.confirm(en ? 'Leave without saving the storyboard?' : 'Storyboard’u kaydetmeden ayrılmak istiyor musun?')}
+      onSourceChange={(sceneId, source) => {
+        setScenes(current => current.map(scene => scene.id === sceneId ? { ...scene, source } : scene))
+      }}/>
     <StoryboardHistoryPanel history={project.storyboardHistory ?? []} scenes={scenes} dirty={dirty} en={en} onRestore={(next, focusId) => {
       const focused = focusId ?? next[0]?.id ?? ''
       setPlaying(false); setError(''); setScenes(next); setActiveId(focused)

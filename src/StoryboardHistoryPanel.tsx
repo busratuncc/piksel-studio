@@ -7,10 +7,12 @@ import './storyboardHistory.css'
 const fieldLabels: Record<SceneField, [string, string]> = {
   title: ['Başlık', 'Title'], visual: ['Görsel yön', 'Visual direction'], narration: ['Anlatım', 'Narration'],
   seconds: ['Süre', 'Duration'], color: ['Renk', 'Color'], imageUrl: ['Görsel bağlantısı', 'Image link'], shot: ['Çekim planı', 'Shot plan'],
+  source: ['Konsept kaynağı', 'Concept source'],
 }
 
 function fieldValue(scene: StoryboardScene | undefined, field: SceneField, en: boolean) {
   if (!scene) return '—'
+  if (field === 'source') return scene.source ? `${scene.source.briefId} / ${scene.source.branchId}` : '—'
   if (field === 'shot') {
     const shot = scene.shot
     if (!shot) return '—'

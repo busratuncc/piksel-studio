@@ -14,6 +14,7 @@ export type ShotPlan = {
 }
 export type StoryboardScene = {
   id: string; title: string; visual: string; narration: string; seconds: number; color: string; imageUrl?: string; shot?: ShotPlan
+  source?: { briefId: string; branchId: string; signature: string }
 }
 
 export function newShotPlan(): ShotPlan {
@@ -29,13 +30,18 @@ function validShotPlan(shot: ShotPlan) {
 
 export function storyboardSignature(scenes: StoryboardScene[] = []) {
   return JSON.stringify(scenes.map(scene => [scene.id, scene.title, scene.visual, scene.narration, scene.seconds, scene.color, scene.imageUrl ?? '',
-    scene.shot ? [scene.shot.size, scene.shot.angle, scene.shot.movement, scene.shot.setup, scene.shot.takes, scene.shot.status, scene.shot.notes] : null]))
+    scene.shot ? [scene.shot.size, scene.shot.angle, scene.shot.movement, scene.shot.setup, scene.shot.takes, scene.shot.status, scene.shot.notes] : null,
+    ...(scene.source ? [[scene.source.briefId, scene.source.branchId, scene.source.signature]] : [])]))
 }
 
 export function validateStoryboard(scenes: StoryboardScene[]) {
   if (!Array.isArray(scenes) || scenes.some(scene => !scene || typeof scene.id !== 'string' || typeof scene.title !== 'string' || typeof scene.visual !== 'string' || typeof scene.narration !== 'string' || typeof scene.color !== 'string' || (scene.imageUrl !== undefined && typeof scene.imageUrl !== 'string'))) return 'Sahne bilgileri geçersiz.'
   if (scenes.length > 40 || new Set(scenes.map(scene => scene.id)).size !== scenes.length) return 'En fazla 40 benzersiz sahne ekleyebilirsin.'
   for (const scene of scenes) {
+    if (scene.source !== undefined && (!scene.source || typeof scene.source.briefId !== 'string' || !scene.source.briefId ||
+      scene.source.briefId.length > 200 || typeof scene.source.branchId !== 'string' || !scene.source.branchId ||
+      scene.source.branchId.length > 200 || typeof scene.source.signature !== 'string' || !scene.source.signature ||
+      scene.source.signature.length > 8000)) return 'Sahne kaynak bağlantısı geçersiz.'
     if (scene.shot !== undefined && !validShotPlan(scene.shot)) return 'Çekim planı geçersiz. Tekrar sayısı 1–20 arasında olmalı.'
     if (!scene.id || scene.title.trim().length < 2 || scene.title.trim().length > 100 || scene.visual.trim().length < 8 || scene.visual.trim().length > 500 || scene.narration.length > 500) return 'Her sahneye başlık ve en az 8 karakterlik görsel açıklama ekle.'
     if (!Number.isInteger(scene.seconds) || scene.seconds < 1 || scene.seconds > 120) return 'Sahne süresi 1–120 saniye arasında bir tam sayı olmalı.'

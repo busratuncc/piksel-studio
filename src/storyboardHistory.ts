@@ -19,7 +19,7 @@ export function validStoryboardHistory(value: unknown): value is StoryboardVersi
   return true
 }
 
-const fields = ['title', 'visual', 'narration', 'seconds', 'color', 'imageUrl', 'shot'] as const
+const fields = ['title', 'visual', 'narration', 'seconds', 'color', 'imageUrl', 'shot', 'source'] as const
 export type SceneField = typeof fields[number]
 export type StoryboardChange = { id: string; title: string; kind: 'added' | 'removed' | 'changed'; moved: boolean; fields: SceneField[] }
 
@@ -39,6 +39,7 @@ export function compareStoryboards(before: StoryboardScene[], after: StoryboardS
     const changedFields = fields.filter(field => {
       if (field === 'shot') return storyboardSignature([{ ...previous, shot: previous.shot }]) !==
         storyboardSignature([{ ...previous, shot: scene.shot }])
+      if (field === 'source') return JSON.stringify(previous.source ?? null) !== JSON.stringify(scene.source ?? null)
       return (previous[field] ?? '') !== (scene[field] ?? '')
     })
     const moved = oldPositions.get(scene.id) !== newPositions.get(scene.id)

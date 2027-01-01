@@ -50,6 +50,12 @@ describe('storyboard versions', () => {
     expect(restored.scenes[1]).not.toBe(archived[1])
   })
 
+  it('reports source link changes in version comparisons', () => {
+    const original = { ...scene('a'), source: { briefId: 'b', branchId: 'c', signature: 'old' } }
+    const diff = compareStoryboards([original], [{ ...original, source: { ...original.source, signature: 'new' } }])
+    expect(diff.changes[0]).toMatchObject({ id: 'a', fields: ['source'] })
+  })
+
   it('reinserts removed scenes near surviving neighbors and preserves edits when restoring order', () => {
     const archived = [scene('a'), scene('b'), scene('c')]
     const restored = restoreStoryboardScene([scene('a'), scene('c')], archived, 'b')

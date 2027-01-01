@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { appendConceptScenes, conceptStoryboardDraft } from './conceptStoryboard'
+import { appendConceptScenes, conceptSourceSignature, conceptStoryboardDraft } from './conceptStoryboard'
+import { storyboardSignature, validateStoryboard } from './storyboard'
 import type { ConceptBranch } from './creativeUtils'
 
 const branch: ConceptBranch = { id: 'c', briefId: 'b', angle: 'İçgörü', title: 'Morning Ritual',
@@ -26,5 +27,15 @@ describe('concept storyboard bridge', () => {
     expect(existing).toHaveLength(1)
     expect(appendConceptScenes([], [{ ...drafts[0], seconds: 0 }], () => 'x').ok).toBe(false)
     expect(appendConceptScenes(Array(40).fill(existing[0]), drafts, () => 'x').ok).toBe(false)
+  })
+
+  it('tracks source content in the storyboard signature and validates links', () => {
+    const draft = conceptStoryboardDraft(branch)[0]
+    expect(draft.source).toEqual({ briefId: 'b', branchId: 'c', signature: conceptSourceSignature(branch) })
+    expect(conceptSourceSignature({ ...branch, visual: 'Changed visual' })).not.toBe(draft.source.signature)
+    const scene = { ...draft, id: 's' }
+    expect(validateStoryboard([scene])).toBeNull()
+    expect(validateStoryboard([{ ...scene, source: { ...scene.source, branchId: '' } }])).toBeTruthy()
+    expect(storyboardSignature([scene])).not.toBe(storyboardSignature([{ ...scene, source: undefined }]))
   })
 })

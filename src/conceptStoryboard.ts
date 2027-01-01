@@ -1,6 +1,10 @@
 import type { ConceptBranch, BrandMemoryInput } from './creativeUtils'
 import { validateStoryboard, type StoryboardScene } from './storyboard'
 
+export function conceptSourceSignature(branch: Pick<ConceptBranch, 'title' | 'concept' | 'visual'>) {
+  return JSON.stringify([branch.title, branch.concept, branch.visual])
+}
+
 export function conceptStoryboardDraft(branch: ConceptBranch, memory?: BrandMemoryInput, en = false) {
   const color = memory?.palette.find(value => /^#[0-9a-f]{6}$/i.test(value)) ?? '#60734A'
   const title = branch.title.trim().slice(0, 75)
@@ -13,6 +17,7 @@ export function conceptStoryboardDraft(branch: ConceptBranch, memory?: BrandMemo
     title: `${title} · ${phase}`,
     visual: `${prompts[index]} · ${visual}`.slice(0, 500),
     narration: '', seconds: [4, 6, 4][index], color,
+    source: { briefId: branch.briefId, branchId: branch.id, signature: conceptSourceSignature(branch) },
   }))
 }
 
