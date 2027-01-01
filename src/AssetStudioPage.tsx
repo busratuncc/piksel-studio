@@ -257,7 +257,10 @@ export function AssetStudioPage({ onSaved, notify, userInitials }: {
         setSelected(targetId)
       }}/>}
     <BrandPalettePanel projectId={id} variants={variants} selected={selected} disabled={saving || exporting} en={en} onApply={applyPalette}/>
-    {source && <SharedCropGuidePanel key={source.hash} image={source.image} hash={source.hash} variants={variants} en={en}/>}
+    {source && <SharedCropGuidePanel key={source.hash} image={source.image} hash={source.hash} variants={variants} en={en}
+      subject={subjectRegion} disabled={saving || exporting} onApplyFocus={(ids, focus) => {
+        setVariants(current => current.map(item => ids.includes(item.id) ? { ...item, ...focus } : item))
+      }}/>}
     {source && <SubjectGuardPanel key={source.hash} url={source.url} width={source.image.naturalWidth} height={source.image.naturalHeight}
       region={subjectRegion} variants={variants} disabled={saving || exporting} en={en} onChange={setSubjectRegion} onOptimize={optimizeSubject} onPlace={placeSubjectText}/>}
     <section id="asset-variant-editor" className="panel asset-panel"><div className="asset-head"><h2>{en ? 'Output variants' : 'Çıktı varyantları'}</h2>

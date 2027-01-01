@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { assetPresets, newAssetVariant } from './assetStudio'
-import { sharedCropExport, sharedCropGuide } from './sharedCropGuide'
+import { sharedCropExport, sharedCropGuide, suggestSharedCropFocus } from './sharedCropGuide'
+import { subjectVisibility } from './subjectCrop'
 
 const square = newAssetVariant(assetPresets[0], 'square')
 const second = { ...square, id: 'second' }
@@ -30,5 +31,33 @@ describe('shared crop guide', () => {
     expect(sharedCropGuide(1000, 1000, [square])).toBeNull()
     expect(sharedCropGuide(1000, 1000, [square, square])).toBeNull()
     expect(sharedCropGuide(1000, 1000, [square, { ...second, width: 0 }])).toBeNull()
+  })
+})
+
+describe('shared focus suggestions', () => {
+  it('improves disjoint crops without changing the input or zoom', () => {
+    const variants = [{ ...square, x: 0 }, { ...second, x: 1 }]
+    const suggestion = suggestSharedCropFocus(2000, 1000, variants)!
+    expect(suggestion.before).toBe(0)
+    expect(suggestion.after).toBeCloseTo(0.5)
+    expect(suggestion.focus.x).toBeCloseTo(0.5)
+    expect(variants.map(v => v.x)).toEqual([0, 1])
+    expect(variants.map(v => v.zoom)).toEqual([1, 1])
+  })
+  it('preserves each output’s existing marked subject visibility', () => {
+    const variants = [{ ...square, x: 0.2 }, { ...second, x: 0.4 }]
+    const subject = { x: 0.01, y: 0.3, width: 0.08, height: 0.2 }
+    const suggestion = suggestSharedCropFocus(2000, 1000, variants, subject)!
+    expect(suggestion).toBeTruthy()
+    for (const variant of variants) {
+      const before = subjectVisibility(2000, 1000, variant, subject)!
+      const after = subjectVisibility(2000, 1000, { ...variant, ...suggestion.focus }, subject)!
+      expect(after + 1e-8).toBeGreaterThanOrEqual(before)
+    }
+  })
+  it('does not suggest changes without improvement or with an invalid subject', () => {
+    expect(suggestSharedCropFocus(1000, 1000, [square, second])).toBeNull()
+    expect(suggestSharedCropFocus(2000, 1000, [{ ...square, x: 0 }, { ...second, x: 1 }],
+      { x: 0, y: 0, width: 2, height: 1 })).toBeNull()
   })
 })

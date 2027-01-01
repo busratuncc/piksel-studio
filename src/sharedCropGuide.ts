@@ -1,4 +1,5 @@
-import { assetCrop, validVariantSize, type AssetVariant } from './assetStudio'
+import { assetCrop, validSubjectRegion, validVariantSize, type AssetVariant, type SubjectRegion } from './assetStudio'
+import { subjectVisibility } from './subjectCrop'
 
 export type CropRect = { x: number; y: number; width: number; height: number }
 export function sharedCropGuide(width: number, height: number, variants: AssetVariant[]) {
@@ -32,4 +33,31 @@ export function sharedCropExport(width: number, height: number, hash: string, va
     sourceRegion: guide.sourceRegion, outputs: guide.outputs.map(({ variant, crop, region }) => ({
       id: variant.id, name: variant.name, width: variant.width, height: variant.height, crop, region,
     })) }
+}
+
+// Explore common focal points on the same 1% grid as the editor's focus controls.
+export function suggestSharedCropFocus(width: number, height: number, variants: AssetVariant[], subject?: SubjectRegion) {
+  const baseline = sharedCropGuide(width, height, variants)
+  if (!baseline || (subject && !validSubjectRegion(subject))) return null
+  const fraction = (rect: CropRect | null) => rect ? rect.width * rect.height / (width * height) : 0
+  const before = fraction(baseline.shared)
+  const visibility = subject ? variants.map(v => subjectVisibility(width, height, v, subject) ?? 0) : []
+  const grid = (values: number[]) => [...new Set(values.filter(Number.isFinite).map(n => Math.round(Math.max(0, Math.min(1, n)) * 100) / 100))]
+  const xs = grid([0.5, ...variants.map(v => v.x), ...baseline.outputs.map(o => (o.crop.x + o.crop.width / 2) / width),
+    ...(subject ? [subject.x + subject.width / 2] : [])])
+  const ys = grid([0.5, ...variants.map(v => v.y), ...baseline.outputs.map(o => (o.crop.y + o.crop.height / 2) / height),
+    ...(subject ? [subject.y + subject.height / 2] : [])])
+  let best: { focus: { x: number; y: number }; after: number; movement: number; shared: CropRect } | null = null
+  for (const x of xs) for (const y of ys) {
+    const next = variants.map(v => ({ ...v, x, y }))
+    if (subject && next.some((v, i) => (subjectVisibility(width, height, v, subject) ?? 0) + 1e-8 < visibility[i])) continue
+    const guide = sharedCropGuide(width, height, next)
+    const after = fraction(guide?.shared ?? null)
+    if (!guide?.shared || after <= before + 1e-8) continue
+    const movement = variants.reduce((sum, v) => sum + Math.hypot(v.x - x, v.y - y), 0)
+    if (!best || after > best.after + 1e-8 || (Math.abs(after - best.after) <= 1e-8 && movement < best.movement)) {
+      best = { focus: { x, y }, after, movement, shared: guide.shared }
+    }
+  }
+  return best ? { ...best, before } : null
 }
