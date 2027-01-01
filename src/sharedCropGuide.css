@@ -1,0 +1,13 @@
+.shared-crop-guide{padding:14px 16px;margin:12px 0;min-width:0}
+.shared-crop-guide summary{display:flex;align-items:center;gap:7px;font-weight:600;cursor:pointer}
+.shared-crop-body,.shared-crop-outputs{display:grid;gap:9px;min-width:0}
+.shared-crop-body{margin-top:10px}
+.shared-crop-body p,.shared-crop-body small{margin:0;font-size:12px;line-height:1.5}
+.shared-crop-options{display:flex;flex-wrap:wrap;gap:7px}
+.shared-crop-options label{display:flex;align-items:center;gap:5px;font-size:12px}
+.shared-crop-options i{width:10px;height:10px;border-radius:2px}
+.shared-crop-image{position:relative;width:fit-content;max-width:100%;line-height:0}
+.shared-crop-image img{display:block;width:auto;height:auto;max-width:100%;max-height:360px}
+.shared-crop-image svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.shared-crop-result,.shared-crop-outputs>div{display:grid;gap:4px;padding:8px;border-radius:6px;background:rgba(120,130,95,.1);font-size:12px;overflow-wrap:anywhere}
+.shared-crop-body>.button{justify-self:start}
