@@ -11,6 +11,7 @@ import { ShotPlanFields, ShotProductionPanel } from './ShotProductionPanel'
 import { productionCsv } from './shotProduction'
 import { StoryboardDurationPlanner } from './StoryboardDurationPlanner'
 import { StoryboardHistoryPanel } from './StoryboardHistoryPanel'
+import { ShotContinuityPanel } from './ShotContinuityPanel'
 import './storyboard.css'
 
 export function StoryboardPage({ onSaved, notify }: {
@@ -164,6 +165,7 @@ export function StoryboardPage({ onSaved, notify }: {
     </section>
     <StoryboardColorFlow scenes={scenes} activeId={activeId} onSelect={select} en={en}/>
     <ShotProductionPanel scenes={scenes} activeId={activeId} onSelect={select} onExport={downloadProduction} en={en}/>
+    <ShotContinuityPanel scenes={scenes} activeId={activeId} onSelect={select} en={en}/>
     <div className="storyboard-layout">
       <section className="panel storyboard-preview"><h2>{en ? 'Sequence preview' : 'Akış önizlemesi'}</h2>
         <div className="storyboard-screen" style={{ backgroundColor: preview?.scene.color ?? '#394238' }}>
