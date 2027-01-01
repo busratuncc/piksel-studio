@@ -1,4 +1,6 @@
-export type ExperimentPlan = { title: string; hypothesis: string; metric: string; variantA: string; variantB: string; minSample: number; targetLift: number; conceptTitle?: string }
+import { estimateExperimentSample, type SampleAssumptions } from './experimentSamplePlanner'
+
+export type ExperimentPlan = { title: string; hypothesis: string; metric: string; variantA: string; variantB: string; minSample: number; targetLift: number; conceptTitle?: string; samplePlan?: SampleAssumptions }
 export type ExperimentResult = { trialsA: number; successesA: number; trialsB: number; successesB: number; observation: string }
 export type CreativeExperiment = ExperimentPlan & { id: string; createdAt: string; updatedAt: string; result?: ExperimentResult }
 
@@ -7,6 +9,10 @@ export function validateExperimentPlan(plan: ExperimentPlan): string | null {
   if (plan.variantA.trim().toLocaleLowerCase('tr') === plan.variantB.trim().toLocaleLowerCase('tr')) return 'İki farklı varyant tanımla.'
   if (!Number.isInteger(plan.minSample) || plan.minSample < 1 || plan.minSample > 100000) return 'Her varyant için en az 1, en fazla 100000 gözlem belirle.'
   if (!Number.isFinite(plan.targetLift) || plan.targetLift <= 0 || plan.targetLift > 100) return 'Hedef fark 0–100 yüzde puanı arasında olmalı.'
+  if (plan.samplePlan !== undefined) {
+    const estimate = estimateExperimentSample(plan.samplePlan, plan.targetLift)
+    if (!estimate || !estimate.withinLimit || estimate.perVariant !== plan.minSample) return 'Örneklem planı varsayımları minimum gözlem sayısıyla uyuşmalı.'
+  }
   return null
 }
 

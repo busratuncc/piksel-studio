@@ -1,0 +1,9 @@
+.sample-calculator{border:1px solid #dce2cd;border-radius:8px;padding:10px;min-width:0}
+.sample-calculator summary{display:flex;align-items:center;gap:7px;font-weight:600;cursor:pointer}
+.sample-calculator-body{display:grid;gap:9px;margin-top:10px;min-width:0}
+.sample-calculator-body p,.sample-calculator-body small{margin:0;font-size:12px;line-height:1.5}
+.sample-calculator-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.sample-calculator-result{display:grid;gap:4px;padding:10px;background:rgba(120,130,95,.12);border-radius:6px}
+.sample-calculator-body>.button{justify-self:start;white-space:normal}
+[data-theme=dark] .sample-calculator{border-color:#424838}
+@media(max-width:650px){.sample-calculator-fields{grid-template-columns:1fr}}

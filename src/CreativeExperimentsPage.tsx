@@ -5,6 +5,7 @@ import { api } from './api'
 import { compareExperiment, validateExperimentPlan, validateExperimentResult, type ExperimentPlan, type ExperimentResult } from './creativeExperiment'
 import { usePreferences } from './preferences'
 import { ExperimentUncertaintyPanel } from './ExperimentUncertaintyPanel'
+import { ExperimentSampleCalculator } from './ExperimentSampleCalculator'
 import type { Project } from './types'
 import './creativeExperiments.css'
 
@@ -62,12 +63,15 @@ export function CreativeExperimentsPage({ notify }: { notify: (message: string, 
     {creating && <form className="panel experiment-form" onSubmit={event => void add(event)}><h2>{tr ? 'Yeni deneme planı' : 'New experiment plan'}</h2>
       {fields.map(({ key, label }) => <label key={key}>{label}<input required minLength={3} maxLength={300} value={plan[key]} onChange={event => setPlan(current => ({ ...current, [key]: event.target.value }))}/></label>)}
       {concepts.length > 0 && <label>{tr ? 'İlişkili seçilmiş konsept (isteğe bağlı)' : 'Selected concept (optional)'}<select value={plan.conceptTitle} onChange={event => setPlan(current => ({ ...current, conceptTitle: event.target.value }))}><option value="">{tr ? 'Seçme' : 'None'}</option>{concepts.map(title => <option key={title}>{title}</option>)}</select></label>}
-      <div className="experiment-fields"><label>{tr ? 'Varyant başına minimum gözlem' : 'Minimum observations per variant'}<input type="number" required min={1} max={100000} step={1} value={plan.minSample} onChange={event => setPlan(current => ({ ...current, minSample: Number(event.target.value) }))}/></label>
-      <label>{tr ? 'Hedef fark (yüzde puanı)' : 'Target difference (percentage points)'}<input type="number" required min={0.01} max={100} step="any" value={plan.targetLift} onChange={event => setPlan(current => ({ ...current, targetLift: Number(event.target.value) }))}/></label></div>
+      <div className="experiment-fields"><label>{tr ? 'Varyant başına minimum gözlem' : 'Minimum observations per variant'}<input type="number" required min={1} max={100000} step={1} value={plan.minSample} onChange={event => setPlan(current => ({ ...current, minSample: Number(event.target.value), samplePlan: undefined }))}/></label>
+      <label>{tr ? 'Hedef fark (yüzde puanı)' : 'Target difference (percentage points)'}<input type="number" required min={0.01} max={100} step="any" value={plan.targetLift} onChange={event => setPlan(current => ({ ...current, targetLift: Number(event.target.value), samplePlan: undefined }))}/></label></div>
+      <ExperimentSampleCalculator lift={plan.targetLift} applied={plan.samplePlan} tr={tr} onApply={(samplePlan, minSample) =>
+        setPlan(current => ({ ...current, samplePlan, minSample }))}/>
       <button className="button button-primary" disabled={busy}><Save size={15}/>{tr ? 'Planı kaydet' : 'Save plan'}</button></form>}
     <div className="experiment-list">{(project.creativeExperiments ?? []).map(item => <article className="panel experiment-card" key={item.id}>
       <div className="experiment-card-heading"><span><FlaskConical size={18}/></span><div><h2>{item.title}</h2><small>{item.metric} · {item.minSample} {tr ? 'minimum gözlem' : 'minimum observations'}</small></div></div>
       <p>{item.hypothesis}</p>{item.conceptTitle && <small>{tr ? 'İlişkili konsept' : 'Related concept'} · {item.conceptTitle}</small>}
+      {item.samplePlan && <small>{tr ? 'Örneklem varsayımları' : 'Sample assumptions'} · A %{item.samplePlan.baselineRate} · {tr ? 'Güç' : 'Power'} %{item.samplePlan.power} · {item.samplePlan.direction === 'increase' ? (tr ? 'Artış' : 'Increase') : (tr ? 'Azalış' : 'Decrease')} · {tr ? 'İki yönlü %5' : 'Two-sided 5%'}</small>}
       <div className="experiment-fields"><div><b>A</b> · {item.variantA}</div><div><b>B</b> · {item.variantB}</div></div>
       {item.result && <ResultSummary plan={item} result={item.result} tr={tr}/>}
       {editing === item.id ? <form className="experiment-form" onSubmit={event => void saveResult(event)}><div className="experiment-fields">{(['trialsA', 'successesA', 'trialsB', 'successesB'] as const).map(key => <label key={key}>{({ trialsA: tr ? 'A gözlem' : 'A observations', successesA: tr ? 'A başarı' : 'A successes', trialsB: tr ? 'B gözlem' : 'B observations', successesB: tr ? 'B başarı' : 'B successes' })[key]}<input type="number" required min={key.startsWith('trials') ? 1 : 0} max={100000000} step={1} value={result[key] || (key.startsWith('trials') ? '' : 0)} onChange={event => setResult(current => ({ ...current, [key]: Number(event.target.value) }))}/></label>)}</div>

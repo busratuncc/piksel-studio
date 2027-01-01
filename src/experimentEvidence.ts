@@ -36,6 +36,7 @@ export function buildExperimentEvidenceMarkdown(experiments: CreativeExperiment[
       ...(experiment.conceptTitle ? [`**İlişkili konsept:** ${experiment.conceptTitle}`] : []),
       `**A:** ${experiment.variantA}`, `**B:** ${experiment.variantB}`,
       `**Hedef:** Varyant başına ${experiment.minSample} gözlem, ${experiment.targetLift} yüzde puanı fark`,
+      ...(experiment.samplePlan ? [`**Örneklem varsayımları:** A %${experiment.samplePlan.baselineRate}, güç %${experiment.samplePlan.power}, B yönü ${experiment.samplePlan.direction === 'increase' ? 'artış' : 'azalış'}, iki yönlü %5`] : []),
       `**Durum:** ${evidence.status}`, ...(evidence.measurements ? [`**Ölçüm:** ${evidence.measurements}`] : []),
       ...(uncertainty ? [`**B − A %95 aralığı:** ${number(uncertainty.interval.low)} – ${number(uncertainty.interval.high)} yüzde puanı (bağımsız ikili gözlemler varsayımı)`] : []),
       ...(experiment.result?.observation ? [`**Gözlem:** ${experiment.result.observation}`] : []), '',
