@@ -1,0 +1,13 @@
+.concept-storyboard{padding:14px 16px;margin-bottom:14px;min-width:0}
+.concept-storyboard summary{display:flex;align-items:center;gap:9px;cursor:pointer;list-style:none}
+.concept-storyboard summary::-webkit-details-marker{display:none}
+.concept-storyboard summary:after{content:'+';margin-left:auto;font-size:18px}
+.concept-storyboard[open] summary:after{content:'−'}
+.concept-storyboard summary>span:first-child{width:34px;height:34px;display:grid;place-items:center;background:#e5ebd2;color:#647d3c;border-radius:8px;flex:none}
+.concept-storyboard summary>span:nth-child(2),.concept-storyboard label{display:grid;gap:4px}
+.concept-storyboard small,.concept-storyboard p{font-size:12px;line-height:1.5;color:#72776a}
+.concept-storyboard[open]>button,.concept-storyboard[open]>label,.concept-storyboard fieldset{margin-top:10px}
+.concept-storyboard fieldset{display:grid;gap:7px;border:1px solid #dce0d0;border-radius:7px;padding:10px;min-width:0}
+.concept-storyboard label,.concept-storyboard legend{font-size:12px;font-weight:600}
+.concept-storyboard input,.concept-storyboard textarea,.concept-storyboard select{background:transparent;color:inherit;border:1px solid #dce0d0;border-radius:5px;padding:7px;font:inherit;width:100%;min-width:0}
+[data-theme=dark] .concept-storyboard fieldset,[data-theme=dark] .concept-storyboard input,[data-theme=dark] .concept-storyboard textarea,[data-theme=dark] .concept-storyboard select{border-color:#424838}

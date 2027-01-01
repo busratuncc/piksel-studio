@@ -12,6 +12,7 @@ import { productionCsv } from './shotProduction'
 import { StoryboardDurationPlanner } from './StoryboardDurationPlanner'
 import { StoryboardHistoryPanel } from './StoryboardHistoryPanel'
 import { ShotContinuityPanel } from './ShotContinuityPanel'
+import { ConceptStoryboardPanel } from './ConceptStoryboardPanel'
 import './storyboard.css'
 
 export function StoryboardPage({ onSaved, notify }: {
@@ -145,6 +146,10 @@ export function StoryboardPage({ onSaved, notify }: {
         <button className="button button-quiet" onClick={() => download('srt')} disabled={!pacing.some(item => item.words)}><Download size={14}/> SRT</button>
         <button className="button button-primary" onClick={() => void save()} disabled={!dirty || saving}>{saving ? <LoaderCircle className="spin" size={14}/> : <Save size={14}/>} {en ? 'Save' : 'Kaydet'}</button></div></div>
     {error && <p className="storyboard-error" role="alert">{error}</p>}
+    <ConceptStoryboardPanel key={id} projectId={id} scenes={scenes} en={en} onAppend={(next, firstId) => {
+      setPlaying(false); setError(''); setScenes(next); setActiveId(firstId)
+      seek(storyboardTimeline(next).segments.find(segment => segment.scene.id === firstId)?.start ?? 0)
+    }}/>
     <StoryboardHistoryPanel history={project.storyboardHistory ?? []} scenes={scenes} dirty={dirty} en={en} onRestore={(next, focusId) => {
       const focused = focusId ?? next[0]?.id ?? ''
       setPlaying(false); setError(''); setScenes(next); setActiveId(focused)
