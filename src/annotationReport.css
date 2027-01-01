@@ -1,0 +1,9 @@
+.annotation-report{border-top:1px solid #dce2cd;padding-top:9px;min-width:0}
+.annotation-report summary{display:flex;align-items:center;gap:6px;cursor:pointer;font-size:12px;font-weight:600}
+.annotation-report-body{display:grid;gap:8px;margin-top:8px;min-width:0}
+.asset-fields .annotation-report-body label{display:flex;align-items:center;gap:6px}
+.asset-fields .annotation-report-body input[type=checkbox]{width:auto;padding:0;margin:0}
+.annotation-report-body canvas{display:block;max-width:100%;max-height:500px;width:auto;height:auto;border:1px solid #dce0d0;border-radius:5px}
+.annotation-report-body canvas[hidden]{display:none}
+.annotation-report-body .button{justify-self:start}
+[data-theme=dark] .annotation-report{border-color:#424838}

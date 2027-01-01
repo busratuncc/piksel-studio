@@ -3,6 +3,7 @@ import { MapPin } from 'lucide-react'
 import type { AssetVariant, VisualAnnotation } from './assetStudio'
 import { drawAsset } from './assetRender'
 import { annotationIsCurrent, createAnnotation } from './visualAnnotations'
+import { AnnotationReportExporter } from './AnnotationReportExporter'
 import './visualAnnotation.css'
 
 export function VisualAnnotationPanel({ variant, image, sourceHash, en, onChange }: {
@@ -70,5 +71,6 @@ export function VisualAnnotationPanel({ variant, image, sourceHash, en, onChange
         </div>
       </article>
     })}</div>
+    {!!annotations.length && <AnnotationReportExporter variant={variant} image={image} sourceHash={sourceHash} en={en}/>}
   </section>
 }
