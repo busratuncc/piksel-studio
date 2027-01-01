@@ -1,0 +1,22 @@
+.creative-archive{display:grid;gap:10px;border:1px solid #dce4c9;border-radius:9px;background:#f7f8f0;padding:14px;margin-top:14px;min-width:0}
+.creative-archive summary{display:flex;gap:9px;align-items:center;cursor:pointer;list-style:none}
+.creative-archive summary::-webkit-details-marker{display:none}
+.creative-archive summary>span:first-child{width:34px;height:34px;border-radius:8px;background:#e5ebd2;color:#647d3c;display:grid;place-items:center;flex:none}
+.creative-archive summary>span:nth-child(2),.archive-controls label,.archive-text-diff>div{display:grid;gap:3px;min-width:0}
+.creative-archive small,.creative-archive p,.archive-text-diff span{font-size:12px;line-height:1.5;margin:0;color:#72776a}
+.archive-controls,.archive-results article header,.archive-colors{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.archive-controls label{flex:1;font-size:12px;font-weight:600}
+.archive-controls select{background:transparent;color:inherit;border:1px solid #cbd4bb;border-radius:6px;padding:7px;min-width:0;max-width:100%}
+.archive-results{display:grid;gap:7px}
+.archive-results article{display:grid;gap:8px;border:1px solid #dce4c9;border-radius:7px;padding:9px;min-width:0;overflow-wrap:anywhere;font-size:12px}
+.archive-results article header{justify-content:space-between}
+.archive-results article header>div{display:grid}
+.archive-results a,.archive-more{color:inherit;text-decoration:underline;font-size:12px}
+.archive-text-diff{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.archive-colors span{display:flex;align-items:center;gap:4px;font-size:11px}
+.archive-colors i{width:15px;height:15px;border:1px solid #aeb5a5;border-radius:4px}
+.archive-more{border:0;background:transparent;cursor:pointer;justify-self:start}
+[data-theme=dark] .creative-archive{background:#303629;border-color:#424838}
+[data-theme=dark] .creative-archive small,[data-theme=dark] .creative-archive p,[data-theme=dark] .archive-text-diff span{color:#b2b7a7}
+[data-theme=dark] .archive-results article,[data-theme=dark] .archive-controls select{border-color:#424838}
+@media(max-width:560px){.creative-archive{padding:10px}.archive-text-diff{grid-template-columns:1fr}}

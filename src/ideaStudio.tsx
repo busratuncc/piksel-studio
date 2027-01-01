@@ -22,7 +22,7 @@ export function IdeaStudio({ projects, userInitials, userEmail, notify, onTasksA
     if (!requestedBrief) { openedBrief.current = null; return }
     if (openedBrief.current === requestedBrief) return
     const found = saved.find(item => item.id === requestedBrief)
-    if (found) { openedBrief.current = requestedBrief; setTreeBrief(found) }
+    if (found) { openedBrief.current = requestedBrief; setTreeBrief(found); if (found.brandMemory?.projectId) setProjectId(found.brandMemory.projectId) }
   }, [requestedBrief, saved])
   useEffect(() => { if (!projectId) return; let alive = true; setBrandPromise(''); setVoiceWords(''); setAvoidWords(''); setPalette(''); setMemorySavedAt(''); api.getBrandMemory(projectId).then(memory => { if (!alive || !memory) return; setBrandPromise(memory.promise); setVoiceWords(memory.voiceWords.join(', ')); setAvoidWords(memory.avoidWords.join(', ')); setPalette(memory.palette.join(', ')); setMemorySavedAt(memory.updatedAt) }); return () => { alive = false } }, [projectId])
   const input: CreativeBriefInput = { brand, audience, challenge, tone, goal }
