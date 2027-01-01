@@ -14,3 +14,10 @@
 .annotation-actions button:not(.button){border:0;background:transparent;color:inherit;text-decoration:underline;font:inherit;font-size:11px;cursor:pointer;padding:3px}
 .visual-annotations textarea{width:100%;min-width:0;resize:vertical;padding:7px;border:1px solid #dce0d0;border-radius:5px;background:transparent;color:inherit;font:inherit}
 [data-theme=dark] .visual-annotations,[data-theme=dark] .visual-annotations textarea{border-color:#424838}
+.annotation-list article[data-focused=true]{outline:2px solid #81964c}
+.visual-task-action,.visual-task-source{display:grid;gap:6px;min-width:0}
+.visual-task-action .button{justify-self:start;white-space:normal}
+.visual-task-link,.visual-task-source a{color:inherit;text-decoration:underline;overflow-wrap:anywhere}
+.visual-task-link{display:flex;gap:5px;align-items:center}
+.visual-task-source{padding:10px;background:rgba(120,130,95,.1);border-radius:6px;font-size:12px}
+.visual-task-source p{margin:0;white-space:pre-wrap}

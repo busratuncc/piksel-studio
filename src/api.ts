@@ -21,6 +21,7 @@ import { validateWorkspaceBackup, type WorkspaceBackup } from './workspaceBackup
 import { validateExperimentPlan, validateExperimentResult, type CreativeExperiment, type ExperimentPlan, type ExperimentResult } from './creativeExperiment'
 import { learningExperimentsToTasks } from './learningTasks'
 import { localDateKey } from './taskUtils'
+import { buildVisualFeedbackTask } from './visualFeedbackTasks'
 import { buildDeliveryScenario, latestActiveScenario, scenarioSignature, scheduleDates, type ScenarioHistory } from './deliveryScenario'
 
 const KEY = 'piksel-studio-projects-v1'
@@ -733,6 +734,15 @@ export const api = {
     const updated = completeChecklistOnDone(project, { ...current, status })
     project.tasks = project.tasks.map(task => task.id === taskId ? updated : task)
     scheduleRecurringFollowUp(project, current, updated)
+    applyDuePriorityAutomation(project)
+    project.updatedAt = new Date().toISOString(); write(projects); return structuredClone(project)
+  },
+  async createVisualFeedbackTask(projectId: string, variantId: string, pointId: string, fingerprint: string, assignee: string, due: string): Promise<Project> {
+    await wait(250)
+    const projects = read(); const project = projects.find(item => item.id === projectId)
+    if (!project) throw new Error('Proje bulunamadı.')
+    const task = buildVisualFeedbackTask(project, variantId, pointId, fingerprint, assignee, due)
+    project.tasks.push({ ...task, id: crypto.randomUUID(), activity: [taskActivity('Görsel geri bildiriminden görev oluşturuldu')] })
     applyDuePriorityAutomation(project)
     project.updatedAt = new Date().toISOString(); write(projects); return structuredClone(project)
   },

@@ -161,7 +161,7 @@ function App() {
           <Route path="/projects/:id/trace" element={<CreativeTracePage />} />
           <Route path="/projects/:id/storyboard" element={<StoryboardPage onSaved={refresh} notify={notify} />} />
           <Route path="/projects/:id/verify" element={<DeliveryVerifierPage onSaved={refresh} notify={notify} />} />
-          <Route path="/projects/:id/assets" element={<AssetStudioPage onSaved={refresh} notify={notify} />} />
+          <Route path="/projects/:id/assets" element={<AssetStudioPage onSaved={refresh} notify={notify} userInitials={currentUser.initials} />} />
           <Route path="/projects/:id/decisions" element={<DecisionLogPage notify={notify} />} />
           <Route path="/projects/:id/retrospective" element={<ProjectRetrospectivePage notify={notify} />} />
           <Route path="/playbook" element={<PlaybookPage projects={projects} initials={currentUser.initials} onAdopted={refresh} notify={notify} />} />

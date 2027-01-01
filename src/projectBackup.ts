@@ -4,6 +4,7 @@ import { validateStoryboard, type StoryboardScene } from './storyboard'
 import { validStoryboardHistory } from './storyboardHistory'
 import { maxDeliveryHistory, validateDeliveryManifest } from './deliveryManifest'
 import { validateAssetRecipe } from './assetStudio'
+import { validVisualTaskSource } from './visualFeedbackTasks'
 
 const isRecord = (value: unknown): value is Record<string, unknown> => Boolean(value && typeof value === 'object' && !Array.isArray(value))
 const isText = (value: unknown) => typeof value === 'string'
@@ -58,6 +59,7 @@ export function validateProjectList(value: unknown): Project[] {
     for (const task of project.tasks) {
       if (!isRecord(task) || !isText(task.id) || !task.id.trim() || taskIds.has(task.id) || !isText(task.title) || !task.title.trim() || !taskStatuses.includes(String(task.status)) || !isText(task.assignee) || !validDate(task.due)) throw new Error(`“${project.name}” projesinde geçersiz görev bilgisi var.`)
       if (task.startDate !== undefined && !validDate(task.startDate)) throw new Error(`“${task.title}” görevinin başlangıç tarihi geçersiz.`)
+      if (task.visualSource !== undefined && !validVisualTaskSource(task.visualSource)) throw new Error('Görevin görsel kaynağı geçersiz.')
       if (task.learningSource !== undefined) {
         const source = task.learningSource
         if (!isRecord(source) || typeof source.projectId !== 'string' || !source.projectId || typeof source.projectName !== 'string' || typeof source.lesson !== 'string' || typeof source.experiment !== 'string' || typeof source.updatedAt !== 'string') throw new Error('Görevin öğrenim kaynağı geçersiz.')

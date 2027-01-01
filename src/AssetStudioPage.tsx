@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, Download, ImagePlus, LoaderCircle, Plus, Save, Trash2 } from 'lucide-react'
 import { api } from './api'
 import type { Project } from './types'
@@ -32,10 +32,13 @@ function downloadBlob(blob: Blob, name: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
-export function AssetStudioPage({ onSaved, notify }: {
-  onSaved: () => Promise<void>; notify: (message: string, type?: 'success' | 'error') => void
+export function AssetStudioPage({ onSaved, notify, userInitials }: {
+  onSaved: () => Promise<void>; notify: (message: string, type?: 'success' | 'error') => void; userInitials: string
 }) {
   const { id = '' } = useParams()
+  const [searchParams] = useSearchParams()
+  const requestedVariant = searchParams.get('variant')
+  const requestedPoint = searchParams.get('point') ?? undefined
   const en = usePreferences().language === 'en'
   const [project, setProject] = useState<Project>()
   const [loading, setLoading] = useState(true)
@@ -71,10 +74,10 @@ export function AssetStudioPage({ onSaved, notify }: {
       setProject(found)
       setSubjectRegion(found.assetRecipe?.subjectRegion); sourceHashRef.current = found.assetRecipe?.sourceHash ?? ''
       const next = found.assetRecipe?.variants ?? defaults()
-      setVariants(next); setSelected(next[0].id)
+      setVariants(next); setSelected(next.find(item => item.id === requestedVariant)?.id ?? next[0].id)
     }).catch(() => { if (live) setFailed(true) }).finally(() => { if (live) setLoading(false) })
     return () => { live = false }
-  }, [id])
+  }, [id, requestedVariant])
   useEffect(() => {
     let live = true
     let url = ''
@@ -126,6 +129,12 @@ export function AssetStudioPage({ onSaved, notify }: {
     setVariants(current => current.map(variant => variant.id === variantId && variant.overlay
       ? { ...variant, overlay: { ...variant.overlay, ...placement } } : variant))
     notify(en ? 'Text position updated in the draft.' : 'Metin konumu taslakta güncellendi.')
+  }
+  const createPointTask = async (variantId: string, pointId: string, fingerprint: string, assignee: string, due: string) => {
+    const next = await api.createVisualFeedbackTask(id, variantId, pointId, fingerprint, assignee, due)
+    setProject(next)
+    notify(en ? 'Feedback task created.' : 'Geri bildirim görevi oluşturuldu.')
+    void onSaved().catch(() => notify(en ? 'Project list could not refresh.' : 'Proje listesi yenilenemedi.', 'error'))
   }
   const add = () => {
     if (variants.length >= 8) return
@@ -255,7 +264,9 @@ export function AssetStudioPage({ onSaved, notify }: {
         <OverlayFields overlay={active.overlay} onChange={overlay => update({ overlay })} en={en}/>
         {source && <AssetAccessibilityPanel variant={active} sourceHash={source.hash} en={en} onChange={accessibility => update({ accessibility })}/>}
         {source && <VisualAnnotationPanel key={active.id + ':' + source.hash} variant={active} image={source.image}
-          sourceHash={source.hash} en={en} onChange={annotations => update({ annotations })}/>}
+          sourceHash={source.hash} en={en} onChange={annotations => update({ annotations })} project={project}
+          userInitials={userInitials} focusedPoint={requestedPoint}
+          onCreateTask={(pointId, fingerprint, assignee, due) => createPointTask(active.id, pointId, fingerprint, assignee, due)}/>}
         <button className="button button-quiet" disabled={variants.length <= 1} onClick={remove}><Trash2 size={14}/> {en ? 'Remove variant' : 'Varyantı kaldır'}</button>
       </fieldset>
       <div className="asset-previews">
