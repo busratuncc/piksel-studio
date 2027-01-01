@@ -16,3 +16,10 @@
 [data-theme=dark] .storyboard-history li,[data-theme=dark] .storyboard-history select{border-color:#424838}
 [data-theme=dark] .storyboard-history small,[data-theme=dark] .storyboard-history p,[data-theme=dark] .storyboard-history li span{color:#b2b7a7}
 @media(max-width:560px){.storyboard-history{padding:10px}}
+.storyboard-history .history-field-diff{font-size:12px}
+.storyboard-history .history-field-diff summary{display:list-item;list-style:revert;cursor:pointer;color:inherit}
+.storyboard-history .history-field-diff summary:after{content:none}
+.history-field-diff>div{display:grid;gap:3px;border-top:1px solid #dce0d0;padding:6px 0;overflow-wrap:anywhere}
+.history-scene-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:3px}
+.history-scene-actions button{display:flex;align-items:center;gap:4px;color:inherit;background:transparent;border:1px solid #dce0d0;border-radius:5px;padding:5px;cursor:pointer;font-size:11px}
+.history-scene-actions button:disabled{opacity:.5;cursor:not-allowed}

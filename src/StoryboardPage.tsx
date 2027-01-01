@@ -144,8 +144,10 @@ export function StoryboardPage({ onSaved, notify }: {
         <button className="button button-quiet" onClick={() => download('srt')} disabled={!pacing.some(item => item.words)}><Download size={14}/> SRT</button>
         <button className="button button-primary" onClick={() => void save()} disabled={!dirty || saving}>{saving ? <LoaderCircle className="spin" size={14}/> : <Save size={14}/>} {en ? 'Save' : 'Kaydet'}</button></div></div>
     {error && <p className="storyboard-error" role="alert">{error}</p>}
-    <StoryboardHistoryPanel history={project.storyboardHistory ?? []} scenes={scenes} dirty={dirty} en={en} onRestore={next => {
-      setPlaying(false); setError(''); setScenes(next); setActiveId(next[0]?.id ?? ''); seek(0)
+    <StoryboardHistoryPanel history={project.storyboardHistory ?? []} scenes={scenes} dirty={dirty} en={en} onRestore={(next, focusId) => {
+      const focused = focusId ?? next[0]?.id ?? ''
+      setPlaying(false); setError(''); setScenes(next); setActiveId(focused)
+      seek(storyboardTimeline(next).segments.find(segment => segment.scene.id === focused)?.start ?? 0)
     }}/>
     <StoryboardDurationPlanner scenes={scenes} en={en} onApply={durations => {
       setPlaying(false); setError(''); seek(0)

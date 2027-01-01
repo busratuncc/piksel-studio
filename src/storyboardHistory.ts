@@ -48,3 +48,33 @@ export function compareStoryboards(before: StoryboardScene[], after: StoryboardS
   const total = (scenes: StoryboardScene[]) => scenes.reduce((sum, scene) => sum + scene.seconds, 0)
   return { changes, beforeSeconds: total(before), afterSeconds: total(after) }
 }
+
+// Place a restored scene next to the closest surviving archived neighbor.
+function insertAtArchivedPosition(current: StoryboardScene[], archived: StoryboardScene[], scene: StoryboardScene) {
+  const index = archived.findIndex(item => item.id === scene.id)
+  const positions = new Map(current.map((item, position) => [item.id, position]))
+  for (let i = index + 1; i < archived.length; i++) {
+    const next = positions.get(archived[i].id)
+    if (next !== undefined) return [...current.slice(0, next), scene, ...current.slice(next)]
+  }
+  for (let i = index - 1; i >= 0; i--) {
+    const previous = positions.get(archived[i].id)
+    if (previous !== undefined) return [...current.slice(0, previous + 1), scene, ...current.slice(previous + 1)]
+  }
+  return [...current, scene]
+}
+
+export function restoreStoryboardScene(current: StoryboardScene[], archived: StoryboardScene[], id: string, orderOnly = false):
+  { ok: true; scenes: StoryboardScene[] } | { ok: false; reason: 'missing' | 'limit' } {
+  const source = archived.find(scene => scene.id === id)
+  const existing = current.find(scene => scene.id === id)
+  if (!source || (orderOnly && !existing)) return { ok: false, reason: 'missing' }
+  if (!existing && current.length >= 40) return { ok: false, reason: 'limit' }
+  if (orderOnly && existing) {
+    return { ok: true, scenes: insertAtArchivedPosition(current.filter(scene => scene.id !== id), archived, existing) }
+  }
+  const restored = structuredClone(source)
+  return { ok: true, scenes: existing
+    ? current.map(scene => scene.id === id ? restored : scene)
+    : insertAtArchivedPosition(current, archived, restored) }
+}
