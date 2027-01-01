@@ -3,6 +3,7 @@ import { BarChart3, LoaderCircle, Save } from 'lucide-react'
 import { api } from './api'
 import { assessmentCriteria, summarizeConceptAssessments, type AssessmentCriterion, type AssessmentScores, type ConceptBranch } from './creativeUtils'
 import { usePreferences } from './preferences'
+import { ConceptSensitivityPanel } from './ConceptSensitivityPanel'
 import './conceptScorecard.css'
 
 const labels: Record<AssessmentCriterion, [string, string]> = {
@@ -46,6 +47,7 @@ export function ConceptScorecard({ branches, voterId, onSaved }: { branches: Con
         <button type="button" className="button button-quiet" disabled={busy} onClick={() => edit(branch)}>{own ? tr ? 'Puanımı düzenle' : 'Edit my rating' : tr ? 'Değerlendir' : 'Evaluate'}</button>
       </article>
     })}</div>
+    {branches.length > 1 && <ConceptSensitivityPanel branches={branches}/>}
     {editing && <form className="scorecard-form" onSubmit={event => void save(event)}><b>{tr ? 'Değerlendirilen yön' : 'Direction'} · {branches.find(item => item.id === editing)?.title}</b>
       <div className="scorecard-fields">{assessmentCriteria.map(key => <label key={key}>{label(key)}<select required value={scores[key] ?? ''} onChange={event => setScores(current => ({ ...current, [key]: Number(event.target.value) }))}><option value="">{tr ? 'Puan seç' : 'Choose score'}</option>{[1, 2, 3, 4, 5].map(value => <option key={value} value={value}>{value}</option>)}</select></label>)}</div>
       <label>{tr ? 'Gerekçe (isteğe bağlı)' : 'Rationale (optional)'}<textarea maxLength={300} rows={2} value={note} onChange={event => setNote(event.target.value)} placeholder={tr ? 'Puanını etkileyen gözlemi yaz…' : 'Describe the observation behind your rating…'}/></label>

@@ -1,0 +1,21 @@
+.concept-sensitivity{display:grid;gap:10px;border:1px solid #dce4c9;border-radius:9px;background:#f7f8f0;padding:14px;margin-top:14px;min-width:0}
+.concept-sensitivity header{display:flex;gap:9px;align-items:center}
+.concept-sensitivity header>span{width:34px;height:34px;border-radius:8px;background:#e5ebd2;color:#647d3c;display:grid;place-items:center;flex:none}
+.concept-sensitivity h4,.concept-sensitivity p{margin:0}
+.concept-sensitivity p,.concept-sensitivity small{font-size:12px;line-height:1.5}
+.sensitivity-presets{display:flex;gap:6px;flex-wrap:wrap}
+.sensitivity-presets button{border:1px solid #d5dcc6;background:transparent;border-radius:16px;color:inherit;padding:5px 9px;font-size:12px;cursor:pointer}
+.sensitivity-presets button[aria-pressed=true]{background:#dfe9c5;border-color:#a4b780;color:#384b25}
+.sensitivity-sliders{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px}
+.sensitivity-sliders label{display:grid;gap:4px;font-size:12px;min-width:0}
+.sensitivity-sliders label span{display:flex;justify-content:space-between;gap:6px}
+.sensitivity-sliders input{width:100%;margin:0;accent-color:#708b42}
+.sensitivity-ranking{list-style:none;margin:0;padding:0;display:grid;gap:5px}
+.sensitivity-ranking li{display:flex;align-items:center;gap:9px;padding:8px;border:1px solid #dce4c9;border-radius:7px;font-size:12px}
+.sensitivity-rank{width:24px;height:24px;display:grid;place-items:center;background:#e5ebd2;border-radius:50%;color:#526b29;flex:none}
+.sensitivity-name{flex:1;min-width:0;display:grid;overflow-wrap:anywhere}
+.sensitivity-scenarios{display:grid;gap:5px;font-size:12px}
+.sensitivity-scenarios>div{display:flex;justify-content:space-between;gap:8px;border-top:1px solid #dce4c9;padding-top:5px;flex-wrap:wrap}
+[data-theme=dark] .concept-sensitivity{background:#303629;border-color:#424838}
+[data-theme=dark] .sensitivity-ranking li,[data-theme=dark] .sensitivity-scenarios>div{border-color:#424838}
+@media(max-width:560px){.sensitivity-sliders{grid-template-columns:1fr}.concept-sensitivity{padding:10px}}
