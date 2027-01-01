@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { conceptSensitivity, rankConcepts, weightPresets } from './conceptSensitivity'
+import { buildConceptDecisionDraft, conceptSensitivity, rankConcepts, readConceptDecisionDraft, weightPresets } from './conceptSensitivity'
 import type { AssessmentScores, ConceptBranch } from './creativeUtils'
 
 function branch(id: string, scores?: AssessmentScores): ConceptBranch {
@@ -40,5 +40,17 @@ describe('concept decision sensitivity', () => {
   it('skips removal of the only weighted criterion', () => {
     const result = conceptSensitivity([a, b], { brandFit: 100, audienceFit: 0, originality: 0, feasibility: 0 })!
     expect(result.scenarios).toEqual([])
+  })
+
+  it('transfers an editable comparison only to the matching project', () => {
+    const draft = buildConceptDecisionDraft('p1', [a, b], weightPresets.brand, 'A')!
+    expect(draft.conceptBranchId).toBe('A')
+    expect(draft.context).toContain('Marka %45')
+    expect(draft.context).toContain('Sıra 1/2')
+    expect(draft.context.length).toBeLessThanOrEqual(500)
+    expect(readConceptDecisionDraft({ conceptDecisionDraft: draft }, 'p1')).toEqual(draft)
+    expect(readConceptDecisionDraft({ conceptDecisionDraft: draft }, 'p2')).toBeNull()
+    expect(readConceptDecisionDraft(null, 'p1')).toBeNull()
+    expect(buildConceptDecisionDraft('p1', [a, b], weightPresets.equal, 'missing')).toBeNull()
   })
 })

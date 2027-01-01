@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { SlidersHorizontal } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { assessmentCriteria, type AssessmentCriterion, type ConceptBranch } from './creativeUtils'
-import { conceptSensitivity, rankConcepts, weightPresets, type CriterionWeights } from './conceptSensitivity'
+import { buildConceptDecisionDraft, conceptSensitivity, rankConcepts, weightPresets, type CriterionWeights } from './conceptSensitivity'
 import { usePreferences } from './preferences'
 import './conceptSensitivity.css'
 
@@ -14,12 +15,14 @@ const presets = [
   ['audience', 'Kitle odaklı', 'Audience focused'], ['delivery', 'Uygulama odaklı', 'Delivery focused'],
 ] as const
 
-export function ConceptSensitivityPanel({ branches }: { branches: ConceptBranch[] }) {
+export function ConceptSensitivityPanel({ branches, projectId }: { branches: ConceptBranch[]; projectId?: string }) {
   const tr = usePreferences().language === 'tr'
   const [weights, setWeights] = useState<CriterionWeights>({ ...weightPresets.equal })
   const [preset, setPreset] = useState<string>('equal')
+  const [draftBranch, setDraftBranch] = useState('')
   const ranking = rankConcepts(branches, weights)
   const sensitivity = conceptSensitivity(branches, weights)
+  const draft = projectId ? buildConceptDecisionDraft(projectId, branches, weights, draftBranch, !tr) : null
   const label = (key: AssessmentCriterion) => labels[key][tr ? 0 : 1]
   return <section className="concept-sensitivity" aria-label={tr ? 'Karar ağırlıkları' : 'Decision weights'}>
     <header><span><SlidersHorizontal size={17}/></span><div><h4>{tr ? 'Karar ağırlıkları' : 'Decision weights'}</h4>
@@ -49,6 +52,18 @@ export function ConceptSensitivityPanel({ branches }: { branches: ConceptBranch[
           ? (tr ? 'Lider değişmiyor' : 'Leaders unchanged')
           : `${tr ? 'Yeni lider' : 'New leader'} · ${scenario.leaders.map(item => item.title).join(', ')}`}</span>
       </div>)}
+    </div>}
+    {projectId && !!ranking?.ranked.length && !!sensitivity && <div className="sensitivity-draft">
+      <label>{tr ? 'Karar taslağına aktarılacak yön' : 'Direction for decision draft'}
+        <select value={draftBranch} onChange={event => setDraftBranch(event.target.value)}>
+          <option value="">{tr ? 'Yön seç' : 'Choose a direction'}</option>
+          {ranking.ranked.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
+        </select>
+      </label>
+      {draft && <Link className="button button-secondary" to={`/projects/${encodeURIComponent(projectId)}/decisions`} state={{ conceptDecisionDraft: draft }}>
+        {tr ? 'Karar günlüğüne taslak aktar' : 'Transfer draft to decision log'}
+      </Link>}
+      <small>{tr ? 'Taslağı inceleyip sorumlu ve etki bilgilerini ekledikten sonra kaydedebilirsin.' : 'Review the draft and add an owner and impact before saving.'}</small>
     </div>}
     <small>{tr ? 'Ağırlıklar bu oturumda keşif içindir. Puanlar mevcut değerlendirmelerin ortalamasıdır. Değerlendirici sayıları farklı olabilir.' : 'Weights are exploratory for this session. Scores average available assessments. Reviewer counts may differ.'}</small>
   </section>

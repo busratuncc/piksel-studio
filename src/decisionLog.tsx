@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { AlertTriangle, ArrowLeft, Check, CircleHelp, Clock3, FileDiff, GitBranch, LoaderCircle, Plus, RotateCcw, Sparkles, X } from 'lucide-react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { api } from './api'
 import { usePreferences } from './preferences'
 import type { Project, ProjectDecision, ProjectDecisionKind, ProjectDecisionStatus } from './types'
@@ -8,6 +8,7 @@ import { getDecisionImpact } from './decisionImpact'
 import { DecisionEvidenceEditor, DecisionEvidencePicker, type EvidenceLinks } from './DecisionEvidenceLinks'
 import type { ConceptBranch } from './creativeUtils'
 import { DecisionCheckpointPanel } from './DecisionCheckpointPanel'
+import { readConceptDecisionDraft } from './conceptSensitivity'
 
 type Props = { notify: (message: string, type?: 'success' | 'error') => void }
 type FormDraft = EvidenceLinks & { title: string; kind: ProjectDecisionKind; context: string; impact: string; owner: string; affectedTaskIds: string[] }
@@ -15,6 +16,8 @@ const emptyDraft = (): FormDraft => ({ title: '', kind: 'Kapsam', context: '', i
 
 export function DecisionLogPage({ notify }: Props) {
   const { id = '' } = useParams()
+  const location = useLocation()
+  const navigate = useNavigate()
   const { language } = usePreferences()
   const en = language === 'en'
   const [project, setProject] = useState<Project>()
@@ -25,6 +28,15 @@ export function DecisionLogPage({ notify }: Props) {
   const [saving, setSaving] = useState(false)
   const [changing, setChanging] = useState<string | null>(null)
   const [error, setError] = useState('')
+  const [imported, setImported] = useState(false)
+
+  useEffect(() => {
+    const incoming = readConceptDecisionDraft(location.state, id)
+    if (!incoming) return
+    setDraft({ ...emptyDraft(), title: incoming.title, context: incoming.context, kind: 'Yaratıcı yön', conceptBranchId: incoming.conceptBranchId })
+    setImported(true)
+    navigate(location.pathname + location.search + location.hash, { replace: true, state: null })
+  }, [id, location.state, location.pathname, location.search, location.hash, navigate])
   const t = en ? {
     back: 'Back to project', eyebrow: 'PROJECT HISTORY', title: 'Decision log', sub: 'Keep the reason, owner, and work affected by each important change together.', add: 'Log a decision', addHint: 'A useful record gives future teammates the missing context.', titleLabel: 'Decision or change', titlePlaceholder: 'e.g. Add a second packaging size', kind: 'Change type', context: 'Why are we considering this?', contextHint: 'Capture the request, evidence, or constraint that led here.', impact: 'What work or outcome changes?', impactHint: 'Describe what needs to be revisited, added, or removed.', owner: 'Decision owner', ownerHint: 'Person or role responsible for closing this decision.', tasks: 'Affected tasks', noTasks: 'No open tasks to link yet.', impactPreview: 'Potential impact chain', impactedCount: 'tasks may be affected', dueSoon: 'Due within 7 days', blocked: 'Waiting on a prerequisite', downstream: 'Downstream task', save: 'Record decision', saving: 'Saving...', evaluating: 'Under review', accepted: 'Accepted', rejected: 'Declined', empty: 'No decisions have been recorded yet.', emptyHint: 'Start with a scope change, creative direction, schedule, or budget decision.', required: 'Please check the required fields and try again.', kinds: { 'Kapsam': 'Scope', 'Yaratıcı yön': 'Creative direction', 'Zamanlama': 'Schedule', 'Bütçe': 'Budget' }, statuses: { 'Değerlendiriliyor': 'Under review', 'Kabul edildi': 'Accepted', 'Reddedildi': 'Declined' }, update: 'Update decision', impactLabel: 'Impact', contextLabel: 'Context', linked: 'linked tasks', prompt: 'Keep the project compass current when a decision changes the agreed goal or scope.'
   } : {
@@ -57,6 +69,7 @@ export function DecisionLogPage({ notify }: Props) {
     try {
       setItems(await api.createProjectDecision({ projectId: id, ...draft }))
       setDraft(emptyDraft())
+      setImported(false)
       notify(en ? 'Decision added to the project log.' : 'Karar proje günlüğüne eklendi.')
     } catch (reason) {
       const message = reason instanceof Error ? reason.message : t.required
@@ -78,6 +91,7 @@ export function DecisionLogPage({ notify }: Props) {
     <Link to={`/projects/${project.id}`} className="back-link"><ArrowLeft size={16}/>{t.back} · {project.name}</Link>
     <header className={`decision-hero ${project.color}`}><span><FileDiff size={22}/></span><div><div className="eyebrow">{t.eyebrow} · {project.client}</div><h1>{t.title}</h1><p>{t.sub}</p></div><div className="decision-count"><b>{items.length.toString().padStart(2, '0')}</b><small>{en ? 'recorded' : 'kayıt'}</small></div></header>
     <div className="decision-layout"><form className="panel decision-form" onSubmit={submit} noValidate><div className="decision-form-head"><div className="decision-icon"><Plus size={17}/></div><div><h2>{t.add}</h2><p>{t.addHint}</p></div></div>
+      {imported && <p className="decision-draft-notice" role="status">{en ? 'Comparison transferred as a draft. Review the context and add an owner and impact before saving.' : 'Karşılaştırma taslağa aktarıldı. Arka planı inceleyip sorumlu ve etki bilgilerini ekleyerek kaydet.'}</p>}
       <label className="decision-field"><span>{t.titleLabel}</span><input required maxLength={100} value={draft.title} onChange={event => updateDraft('title', event.target.value)} placeholder={t.titlePlaceholder}/></label>
       <div className="decision-field-grid"><label className="decision-field"><span>{t.kind}</span><select value={draft.kind} onChange={event => updateDraft('kind', event.target.value as ProjectDecisionKind)}>{(['Kapsam', 'Yaratıcı yön', 'Zamanlama', 'Bütçe'] as const).map(kind => <option key={kind} value={kind}>{t.kinds[kind]}</option>)}</select></label><label className="decision-field"><span>{t.owner}</span><input required maxLength={80} value={draft.owner} onChange={event => updateDraft('owner', event.target.value)} placeholder={t.ownerHint}/></label></div>
       <label className="decision-field"><span>{t.context}</span><textarea required rows={3} maxLength={500} value={draft.context} onChange={event => updateDraft('context', event.target.value)} placeholder={t.contextHint}/></label>

@@ -11,3 +11,4 @@
 .checkpoint-entry dl>div{display:grid;grid-template-columns:minmax(65px,24%) 1fr;gap:6px}
 .checkpoint-entry dt{color:#85897b}.checkpoint-entry dd{margin:0}
 [data-theme=dark] .decision-checkpoint{border-color:#414737;color:#c9cdc0}
+.decision-draft-notice{font-size:12px;line-height:1.5;padding:9px;border:1px solid #aebb82;border-radius:6px}

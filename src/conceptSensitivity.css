@@ -19,3 +19,7 @@
 [data-theme=dark] .concept-sensitivity{background:#303629;border-color:#424838}
 [data-theme=dark] .sensitivity-ranking li,[data-theme=dark] .sensitivity-scenarios>div{border-color:#424838}
 @media(max-width:560px){.sensitivity-sliders{grid-template-columns:1fr}.concept-sensitivity{padding:10px}}
+.sensitivity-draft{display:grid;gap:7px;border-top:1px solid #dce4c9;padding-top:10px}
+.sensitivity-draft label{display:grid;gap:4px;font-size:12px}
+.sensitivity-draft select{background:transparent;color:inherit;border:1px solid #cbd4bb;border-radius:6px;padding:7px;min-width:0}
+.sensitivity-draft .button{justify-self:start}
