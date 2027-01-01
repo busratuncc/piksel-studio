@@ -1,4 +1,5 @@
 import { compareExperiment, validateExperimentPlan, type CreativeExperiment } from './creativeExperiment'
+import { experimentUncertainty } from './experimentUncertainty'
 
 export function getExperimentEvidence(experiment: CreativeExperiment) {
   if (validateExperimentPlan(experiment)) return { status: 'invalid' as const, comparison: null }
@@ -28,12 +29,15 @@ export function buildExperimentEvidenceMarkdown(experiments: CreativeExperiment[
   if (!experiments.length) return []
   return ['## Yaratıcı deneme kanıtları', '', ...experiments.flatMap(experiment => {
     const evidence = describeExperimentEvidence(experiment)
+    const uncertainty = experiment.result ? experimentUncertainty(experiment.result, experiment.minSample, experiment.targetLift) : null
+    const number = (value: number) => value.toLocaleString('tr-TR', { maximumFractionDigits: 1 })
     return [
       `### ${experiment.title}`, `**Hipotez:** ${experiment.hypothesis}`, `**Başarı olayı:** ${experiment.metric}`,
       ...(experiment.conceptTitle ? [`**İlişkili konsept:** ${experiment.conceptTitle}`] : []),
       `**A:** ${experiment.variantA}`, `**B:** ${experiment.variantB}`,
       `**Hedef:** Varyant başına ${experiment.minSample} gözlem, ${experiment.targetLift} yüzde puanı fark`,
       `**Durum:** ${evidence.status}`, ...(evidence.measurements ? [`**Ölçüm:** ${evidence.measurements}`] : []),
+      ...(uncertainty ? [`**B − A %95 aralığı:** ${number(uncertainty.interval.low)} – ${number(uncertainty.interval.high)} yüzde puanı (bağımsız ikili gözlemler varsayımı)`] : []),
       ...(experiment.result?.observation ? [`**Gözlem:** ${experiment.result.observation}`] : []), '',
     ]
   }), 'Ölçümler betimseldir. İstatistiksel anlamlılık testi yapılmamıştır.', '']

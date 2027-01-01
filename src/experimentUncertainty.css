@@ -1,0 +1,12 @@
+.experiment-uncertainty{display:grid;gap:10px;border:1px solid #dce4c9;border-radius:8px;padding:12px;background:#f7f8f0;min-width:0}
+.experiment-uncertainty h3{display:flex;align-items:center;gap:7px;font-size:14px;margin:0}
+.uncertainty-rates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.uncertainty-rates>div,.uncertainty-difference{display:grid;gap:4px;min-width:0;font-size:12px}
+.uncertainty-track{height:10px;position:relative;background:#e3e7da;border-radius:8px;margin:3px 4px}
+.uncertainty-track i{position:absolute;height:100%;background:#a9be70;border-radius:8px}
+.uncertainty-track em{position:absolute;top:-2px;width:4px;height:14px;transform:translateX(-50%);background:#526b29;border-radius:3px}
+.uncertainty-track span{position:absolute;left:50%;height:16px;top:-3px;border-left:1px dashed #747b69}
+.uncertainty-interpretation{font-weight:600;margin:0}
+[data-theme=dark] .experiment-uncertainty{background:#303629;border-color:#424838}
+[data-theme=dark] .uncertainty-track{background:#464d3e}
+@media(max-width:500px){.uncertainty-rates{grid-template-columns:1fr}}

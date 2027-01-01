@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router-dom'
 import { api } from './api'
 import { compareExperiment, validateExperimentPlan, validateExperimentResult, type ExperimentPlan, type ExperimentResult } from './creativeExperiment'
 import { usePreferences } from './preferences'
+import { ExperimentUncertaintyPanel } from './ExperimentUncertaintyPanel'
 import type { Project } from './types'
 import './creativeExperiments.css'
 
@@ -81,5 +82,5 @@ function ResultSummary({ plan, result, tr }: { plan: ExperimentPlan; result: Exp
   const comparison = compareExperiment(plan, result)
   if (!comparison) return null
   const outcomes = tr ? { insufficient: 'Minimum gözlem sayısına henüz ulaşılmadı.', 'b-ahead': 'B varyantı hedef farkı aştı veya karşıladı.', 'a-ahead': 'A varyantı hedef farkı aştı veya karşıladı.', 'below-target': 'Gözlenen fark hedefin altında.' } : { insufficient: 'Minimum sample size has not been reached.', 'b-ahead': 'B meets the target difference.', 'a-ahead': 'A meets the target difference.', 'below-target': 'Observed difference is below target.' }
-  return <div className="experiment-result"><b>A %{comparison.rateA.toFixed(1)} · B %{comparison.rateB.toFixed(1)}</b><span>{tr ? 'B − A farkı' : 'B − A difference'} · {comparison.difference > 0 ? '+' : ''}{comparison.difference.toFixed(1)} {tr ? 'yüzde puanı' : 'percentage points'}</span><span>{outcomes[comparison.outcome]}</span><small>{tr ? 'Bu karşılaştırma istatistiksel anlamlılık testi içermez.' : 'This comparison does not test statistical significance.'}</small>{result.observation && <p>{result.observation}</p>}</div>
+  return <div className="experiment-result"><b>A %{comparison.rateA.toFixed(1)} · B %{comparison.rateB.toFixed(1)}</b><span>{tr ? 'B − A farkı' : 'B − A difference'} · {comparison.difference > 0 ? '+' : ''}{comparison.difference.toFixed(1)} {tr ? 'yüzde puanı' : 'percentage points'}</span><span>{outcomes[comparison.outcome]}</span><ExperimentUncertaintyPanel plan={plan} result={result} tr={tr}/>{result.observation && <p>{result.observation}</p>}</div>
 }
