@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState, type CSSProperties, type FormEvent } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { Check, CheckCheck, Circle, ClipboardCheck, Download, FileText, LoaderCircle, Plus, ShieldCheck, Sparkles, StickyNote, Trash2 } from 'lucide-react'
 import { api } from './api'
 import type { Project } from './types'
 import { buildQualityMarkdown, getQualityProgress, qualityCategories, validateQualityCheck, validateQualityEvidence, type QualityCategory, type QualityCheck } from './qaUtils'
 
 export function QualityStudio({ projects }: { projects: Project[] }) {
-  const [projectId, setProjectId] = useState(projects[0]?.id ?? '')
+  const [params] = useSearchParams()
+  const [projectId, setProjectId] = useState(params.get('project') ?? projects[0]?.id ?? '')
   const [checks, setChecks] = useState<QualityCheck[]>([])
   const [category, setCategory] = useState<QualityCategory | 'Tümü'>('Tümü')
   const [draftCategory, setDraftCategory] = useState<QualityCategory>('Teslim')

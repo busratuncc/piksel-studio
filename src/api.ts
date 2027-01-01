@@ -397,6 +397,10 @@ export const api = {
     localStorage.setItem(REVIEW_KEY, JSON.stringify(next))
     return structuredClone(next.filter(item => item.projectId === projectId).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)))
   },
+  async peekQualityChecks(projectId: string): Promise<QualityCheck[]> {
+    await wait(140)
+    return structuredClone(readQualityChecks().filter(check => check.projectId === projectId))
+  },
   async getQualityChecks(projectId: string): Promise<QualityCheck[]> {
     await wait(140)
     const all = readQualityChecks()
