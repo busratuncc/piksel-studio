@@ -1,6 +1,7 @@
 import type { CreativeExperiment } from './creativeExperiment'
 import type { ScenarioHistory } from './deliveryScenario'
 import type { StoryboardScene } from './storyboard'
+import type { StoryboardVersion } from './storyboardHistory'
 import type { DeliveryManifest } from './deliveryManifest'
 import type { AssetRecipe } from './assetStudio'
 
@@ -30,6 +31,7 @@ export type Project = {
   tasks: Task[]
   creativeExperiments?: CreativeExperiment[]
   storyboard?: StoryboardScene[]
+  storyboardHistory?: StoryboardVersion[]
   deliveryManifest?: DeliveryManifest
   deliveryHistory?: DeliveryManifest[]
   assetRecipe?: AssetRecipe

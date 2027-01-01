@@ -65,6 +65,19 @@ describe('project restore API', () => {
     expect((await api.getProject('story'))?.storyboard?.[0].title).toBe('Opening')
   })
 
+  it('archives previous storyboard versions and rejects invalid history in backups', async () => {
+    const storage = new RestoreStorage()
+    storage.setItem('piksel-studio-projects-v1', JSON.stringify([project('history')]))
+    vi.stubGlobal('localStorage', storage)
+    const first: StoryboardScene[] = [{ id: 's', title: 'Opening', visual: 'Wide shot of studio', narration: '', seconds: 5, color: '#60734A' }]
+    const initial = await api.saveProjectStoryboard('history', first, storyboardSignature())
+    const next = await api.saveProjectStoryboard('history', [{ ...first[0], seconds: 8 }], storyboardSignature(initial.storyboard))
+    expect(next.storyboardHistory?.[0].scenes[0].seconds).toBe(5)
+    const unchanged = await api.saveProjectStoryboard('history', next.storyboard!, storyboardSignature(next.storyboard))
+    expect(unchanged.storyboardHistory).toHaveLength(2)
+    await expect(api.replaceProjects([{ ...next, storyboardHistory: [{ id: 'bad', archivedAt: 'invalid', scenes: first }] }])).rejects.toThrow('Storyboard geçmişi geçersiz')
+  })
+
   it('replaces the current project collection with a validated backup', async () => {
     const storage = new RestoreStorage()
     storage.setItem('piksel-studio-projects-v1', JSON.stringify([project('old')]))

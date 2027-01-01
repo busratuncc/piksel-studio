@@ -13,6 +13,7 @@ import type { BriefCoverageEntry } from './creativeUtils'
 import { generateCreativeDirection } from './creativeUtils'
 import { validateBriefRevision, type BriefRevision } from './briefRevisions'
 import { storyboardSignature, validateStoryboard, type StoryboardScene } from './storyboard'
+import { archiveStoryboard } from './storyboardHistory'
 import { manifestSignature, maxDeliveryHistory, validateDeliveryManifest, type DeliveryManifest } from './deliveryManifest'
 import { assetRecipeSignature, validateAssetRecipe, type AssetRecipe } from './assetStudio'
 import { validateProjectList } from './projectBackup'
@@ -635,7 +636,11 @@ export const api = {
     if (storyboardSignature(project.storyboard) !== expectedSignature) throw new Error('Storyboard değişti. Güncel kaydı yükleyip tekrar dene.')
     const error = validateStoryboard(scenes)
     if (error) throw new Error(error)
-    project.storyboard = scenes.map(scene => ({ ...scene, title: scene.title.trim(), visual: scene.visual.trim(), narration: scene.narration.trim(), imageUrl: scene.imageUrl?.trim() || undefined }))
+    const next = scenes.map(scene => ({ ...scene, title: scene.title.trim(), visual: scene.visual.trim(), narration: scene.narration.trim(), imageUrl: scene.imageUrl?.trim() || undefined }))
+    if (storyboardSignature(project.storyboard) !== storyboardSignature(next)) {
+      project.storyboardHistory = archiveStoryboard(project.storyboardHistory, project.storyboard ?? [], crypto.randomUUID(), new Date().toISOString())
+    }
+    project.storyboard = next
     project.updatedAt = new Date().toISOString()
     write(projects)
     return structuredClone(project)

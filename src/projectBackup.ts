@@ -1,6 +1,7 @@
 import type { Project } from './types'
 import { validateExperimentPlan, validateExperimentResult, type CreativeExperiment } from './creativeExperiment'
 import { validateStoryboard, type StoryboardScene } from './storyboard'
+import { validStoryboardHistory } from './storyboardHistory'
 import { maxDeliveryHistory, validateDeliveryManifest } from './deliveryManifest'
 import { validateAssetRecipe } from './assetStudio'
 
@@ -26,6 +27,7 @@ export function validateProjectList(value: unknown): Project[] {
     if (project.deliveryHistory !== undefined && (!project.deliveryManifest || !Array.isArray(project.deliveryHistory) ||
       project.deliveryHistory.length > maxDeliveryHistory || !project.deliveryHistory.every(validateDeliveryManifest))) throw new Error('Teslim geçmişi geçersiz.')
     if (project.storyboard !== undefined && (!Array.isArray(project.storyboard) || validateStoryboard(project.storyboard as StoryboardScene[]))) throw new Error('Storyboard kaydı geçersiz.')
+    if (project.storyboardHistory !== undefined && !validStoryboardHistory(project.storyboardHistory)) throw new Error('Storyboard geçmişi geçersiz.')
     if (project.scenarioHistory !== undefined) {
       if (!Array.isArray(project.scenarioHistory) || project.scenarioHistory.length > 5) throw new Error('Senaryo geçmişi geçersiz.')
       const historyIds = new Set<string>()
