@@ -19,6 +19,7 @@ import type { DeliveryManifest } from './deliveryManifest'
 import { usePreferences } from './preferences'
 import { AssetAccessibilityPanel, accessibilityLabel } from './AssetAccessibilityPanel'
 import { accessibilityExport, accessibilityStatus } from './assetAccessibility'
+import { VisualAnnotationPanel } from './VisualAnnotationPanel'
 import './assetStudio.css'
 
 type Source = { image: HTMLImageElement; url: string; name: string; hash: string }
@@ -253,6 +254,8 @@ export function AssetStudioPage({ onSaved, notify }: {
         <label>{en ? 'Zoom' : 'Yakınlaştırma'} · {active.zoom.toFixed(2)}×<input type="range" min={1} max={3} step={0.05} value={active.zoom} onChange={event => update({ zoom: Number(event.target.value) })}/></label>
         <OverlayFields overlay={active.overlay} onChange={overlay => update({ overlay })} en={en}/>
         {source && <AssetAccessibilityPanel variant={active} sourceHash={source.hash} en={en} onChange={accessibility => update({ accessibility })}/>}
+        {source && <VisualAnnotationPanel key={active.id + ':' + source.hash} variant={active} image={source.image}
+          sourceHash={source.hash} en={en} onChange={annotations => update({ annotations })}/>}
         <button className="button button-quiet" disabled={variants.length <= 1} onClick={remove}><Trash2 size={14}/> {en ? 'Remove variant' : 'Varyantı kaldır'}</button>
       </fieldset>
       <div className="asset-previews">
