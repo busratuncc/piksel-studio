@@ -9,6 +9,7 @@ import { storyboardCaptions, storyboardPacing } from './storyboardTiming'
 import { StoryboardColorFlow } from './ColorFlowPanel'
 import { ShotPlanFields, ShotProductionPanel } from './ShotProductionPanel'
 import { productionCsv } from './shotProduction'
+import { StoryboardDurationPlanner } from './StoryboardDurationPlanner'
 import './storyboard.css'
 
 export function StoryboardPage({ onSaved, notify }: {
@@ -142,6 +143,10 @@ export function StoryboardPage({ onSaved, notify }: {
         <button className="button button-quiet" onClick={() => download('srt')} disabled={!pacing.some(item => item.words)}><Download size={14}/> SRT</button>
         <button className="button button-primary" onClick={() => void save()} disabled={!dirty || saving}>{saving ? <LoaderCircle className="spin" size={14}/> : <Save size={14}/>} {en ? 'Save' : 'Kaydet'}</button></div></div>
     {error && <p className="storyboard-error" role="alert">{error}</p>}
+    <StoryboardDurationPlanner scenes={scenes} en={en} onApply={durations => {
+      setPlaying(false); setError(''); seek(0)
+      setScenes(current => current.map(scene => ({ ...scene, seconds: durations[scene.id] ?? scene.seconds })))
+    }}/>
     <section className="panel storyboard-pacing">
       <div><h2>{en ? 'Narration pacing' : 'Anlatım temposu'}</h2>
         <p>{en ? 'Estimated at 150 words/min and 17 characters/sec. Review timings before publishing captions.' : 'Dakikada 150 kelime ve saniyede 17 karakter üzerinden tahmin edilir. Altyazıları yayımlamadan önce zamanlamayı kontrol et.'}</p></div>
