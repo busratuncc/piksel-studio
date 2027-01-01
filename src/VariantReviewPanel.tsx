@@ -3,6 +3,7 @@ import { Check, Download, Images } from 'lucide-react'
 import type { AssetVariant, VariantReview } from './assetStudio'
 import { drawAsset } from './assetRender'
 import { isCurrentReview, reviewedShortlist, visualSignature } from './assetReview'
+import { VariantComparisonPanel } from './VariantComparisonPanel'
 
 function Thumbnail({ image, variant, en }: { image: HTMLImageElement; variant: AssetVariant; en: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -25,6 +26,7 @@ export function VariantReviewPanel({ variants, image, sourceHash, selected, disa
       <button className="button button-primary" disabled={disabled || !exportReady || !shortlist.selected.length || !!shortlist.stale.length}
         onClick={onExport}><Download size={14}/> {en ? 'Shortlist ZIP' : 'Seçki ZIP'}</button></div>
     {!!shortlist.stale.length && <p role="status">{en ? 'Some shortlisted variants changed. Confirm them again before exporting.' : 'Seçkideki bazı varyantlar değişti. Dışa aktarmadan önce yeniden onayla.'}</p>}
+    <VariantComparisonPanel variants={variants} image={image} sourceHash={sourceHash} en={en} disabled={disabled} onSelect={onSelect} onReview={onReview}/>
     <div className="variant-review-grid">{variants.map(variant => {
       const review = variant.review
       const current = isCurrentReview(variant, sourceHash)
