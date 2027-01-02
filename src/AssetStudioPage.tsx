@@ -305,7 +305,7 @@ export function AssetStudioPage({ onSaved, notify, userInitials }: {
         <button className="button button-primary" disabled={!source || saving || exporting} onClick={() => void save()}><Save size={15}/> {en ? 'Save recipe' : 'Reçeteyi kaydet'}</button></div>
     </section>
     {source && active && <PlacementSafetyPanel key={source.hash} image={source.image} variant={active} subject={subjectRegion}
-      disabled={saving || exporting} en={en} onPlace={placement => {
+      disabled={saving || exporting} en={en} onSettings={placementSafety => update({ placementSafety })} onPlace={placement => {
         if (active.overlay) update({ overlay: { ...active.overlay, ...placement } })
       }}/>}
     {source && <section className="panel asset-panel">

@@ -8,6 +8,17 @@ export const safetyPresets = {
   wide: { top: 10, right: 12, bottom: 10, left: 12 },
 }
 export type SafetyPreset = keyof typeof safetyPresets | 'custom'
+export type PlacementSafetySettings = { preset: SafetyPreset; insets: SafetyInsets }
+
+export function validPlacementSafety(value: unknown): value is PlacementSafetySettings {
+  if (!value || typeof value !== 'object') return false
+  const settings = value as Partial<PlacementSafetySettings>
+  if (!settings.insets || typeof settings.insets !== 'object' || !validSafetyInsets(settings.insets)) return false
+  if (settings.preset === 'custom') return true
+  if (settings.preset !== 'balanced' && settings.preset !== 'portrait' && settings.preset !== 'wide') return false
+  const expected = safetyPresets[settings.preset]
+  return (Object.keys(expected) as Array<keyof SafetyInsets>).every(side => settings.insets![side] === expected[side])
+}
 
 // Insets are percentages of the output. Leave at least 10% on each axis.
 export function validSafetyInsets(i: SafetyInsets) {

@@ -1,7 +1,25 @@
 import { describe, expect, it } from 'vitest'
-import { rectCoverage, safetyRect, suggestSafeTextPlacement, validSafetyInsets } from './placementSafety'
+import { rectCoverage, safetyRect, suggestSafeTextPlacement, validSafetyInsets, validPlacementSafety, safetyPresets } from './placementSafety'
+import { assetPresets, assetRecipeSignature, newAssetVariant, validateAssetRecipe } from './assetStudio'
 
 describe('placement safety', () => {
+  it('validates saved guides and rejects inconsistent presets or malformed settings', () => {
+    expect(validPlacementSafety({ preset: 'portrait', insets: safetyPresets.portrait })).toBe(true)
+    expect(validPlacementSafety({ preset: 'custom', insets: { top: 15, right: 5, bottom: 22, left: 7 } })).toBe(true)
+    expect(validPlacementSafety({ preset: 'portrait', insets: safetyPresets.balanced })).toBe(false)
+    expect(validPlacementSafety({ preset: 'custom', insets: null })).toBe(false)
+    expect(validPlacementSafety({ preset: 'unknown', insets: safetyPresets.balanced })).toBe(false)
+    expect(validPlacementSafety({ preset: 'custom', insets: { ...safetyPresets.balanced, top: 46 } })).toBe(false)
+  })
+  it('validates guides in recipes and detects guide-only edits', () => {
+    const variant = newAssetVariant(assetPresets[0], 'square')
+    const recipe = { sourceName: 'image.png', sourceHash: 'a'.repeat(64), updatedAt: '2027-01-01T00:00:00Z', variants: [variant] }
+    const updated = { ...recipe, variants: [{ ...variant, placementSafety: { preset: 'portrait' as const, insets: { ...safetyPresets.portrait } } }] }
+    expect(validateAssetRecipe(recipe)).toBe(true)
+    expect(validateAssetRecipe(updated)).toBe(true)
+    expect(assetRecipeSignature(updated)).not.toBe(assetRecipeSignature(recipe))
+    expect(validateAssetRecipe({ ...updated, variants: [{ ...variant, placementSafety: { preset: 'custom', insets: {} } }] })).toBe(false)
+  })
   const safe = { x: 10, y: 20, width: 80, height: 60 }
   it('converts percentage insets into output coordinates', () => {
     expect(safetyRect(1000, 500, { top: 10, right: 20, bottom: 30, left: 5 }))

@@ -1,24 +1,23 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { ShieldCheck } from 'lucide-react'
 import { overlayAlignments, overlayPositions, validVariantSize, type AssetVariant, type SubjectRegion } from './assetStudio'
 import { browserOverlayLayout } from './assetTypography'
 import { drawAsset } from './assetRender'
 import { projectedSubject, type TextPlacement } from './subjectTextPlacement'
-import { rectCoverage, safetyPresets, safetyRect, suggestSafeTextPlacement, type SafetyInsets, type SafetyPreset } from './placementSafety'
+import { rectCoverage, safetyPresets, safetyRect, suggestSafeTextPlacement, type PlacementSafetySettings, type SafetyInsets, type SafetyPreset } from './placementSafety'
 import type { CropRect } from './sharedCropGuide'
 import './placementSafety.css'
 
-type Settings = { preset: SafetyPreset; insets: SafetyInsets }
-const initial = (): Settings => ({ preset: 'balanced', insets: { ...safetyPresets.balanced } })
+const initial = (): PlacementSafetySettings => ({ preset: 'balanced', insets: { ...safetyPresets.balanced } })
 const boxFromLayout = (layout: NonNullable<ReturnType<typeof browserOverlayLayout>>): CropRect =>
   ({ x: layout.boxX, y: layout.boxY, width: layout.boxWidth, height: layout.boxHeight })
 
-export function PlacementSafetyPanel({ image, variant, subject, disabled, en, onPlace }: {
+export function PlacementSafetyPanel({ image, variant, subject, disabled, en, onPlace, onSettings }: {
   image: HTMLImageElement; variant: AssetVariant; subject?: SubjectRegion; disabled: boolean; en: boolean
   onPlace: (placement: TextPlacement) => void
+  onSettings: (settings?: PlacementSafetySettings) => void
 }) {
-  const [settings, setSettings] = useState<Record<string, Settings>>({})
-  const config = settings[variant.id] ?? initial()
+  const config = variant.placementSafety ?? initial()
   const canvas = useRef<HTMLCanvasElement>(null)
   const valid = validVariantSize(variant.width, variant.height)
   const safe = safetyRect(variant.width, variant.height, config.insets)
@@ -39,7 +38,7 @@ export function PlacementSafetyPanel({ image, variant, subject, disabled, en, on
       subjectCoverage: projected ? rectCoverage(projected, safe) : null,
       suggestion: box ? suggestSafeTextPlacement(box, safe, candidates, projected) : null }
   }, [valid, safe?.x, safe?.y, safe?.width, safe?.height, image, variant, subject]) // eslint-disable-line react-hooks/exhaustive-deps
-  const update = (next: Settings) => setSettings(current => ({ ...current, [variant.id]: next }))
+  const update = (next: PlacementSafetySettings) => onSettings(next)
   const labels: Record<keyof SafetyInsets, string> = en
     ? { top: 'Top', right: 'Right', bottom: 'Bottom', left: 'Left' }
     : { top: 'Üst', right: 'Sağ', bottom: 'Alt', left: 'Sol' }
@@ -65,6 +64,8 @@ export function PlacementSafetyPanel({ image, variant, subject, disabled, en, on
             const value = Number(event.target.value)
             if (Number.isFinite(value)) update({ preset: 'custom', insets: { ...config.insets, [side]: Math.max(0, Math.min(45, value)) } })
           }}/></label>)}</div>
+      {variant.placementSafety && <button type="button" className="button button-secondary" disabled={disabled}
+        onClick={() => onSettings(undefined)}>{en ? 'Reset to default' : 'Varsayılana dön'}</button>}
       {valid && safe && analysis ? <>
         <div className="placement-safety-preview">
           <canvas ref={canvas} aria-label={en ? 'Output preview' : 'Çıktı önizlemesi'}/>
@@ -85,7 +86,7 @@ export function PlacementSafetyPanel({ image, variant, subject, disabled, en, on
         </button>}
         {analysis.suggestion && <small>{en ? 'The suggested position does not increase overlap with the visible subject.' : 'Önerilen konum görünür konuyla örtüşmeyi artırmaz.'}</small>}
       </> : <p role="status">{en ? 'Check the output dimensions.' : 'Çıktı boyutlarını kontrol et.'}</p>}
-      <small>{en ? 'These editable guides are planning aids. Settings last while this studio is open and are excluded from exports.' : 'Bu kılavuzlar planlama içindir. Ayarlar stüdyo açıkken korunur ve dışa aktarılan dosyalara eklenmez.'}</small>
+      <small>{en ? 'Save the recipe to keep these guides for this variant. Guides are excluded from exported images and packages.' : 'Bu varyantın kılavuzunu korumak için reçeteyi kaydet. Kılavuzlar dışa aktarılan görsellere ve paketlere eklenmez.'}</small>
     </div>
   </details>
 }

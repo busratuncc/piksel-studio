@@ -1,3 +1,5 @@
+import { validPlacementSafety, type PlacementSafetySettings } from './placementSafety'
+
 export const overlayFonts = ['sans', 'serif', 'mono'] as const
 export const overlayAlignments = ['left', 'center', 'right'] as const
 export const overlayPositions = ['top', 'center', 'bottom'] as const
@@ -16,7 +18,7 @@ export function validSubjectRegion(value: unknown): value is SubjectRegion {
   return [r.x, r.y, r.width, r.height].every(Number.isFinite) && r.x >= 0 && r.y >= 0 &&
     r.width >= 0.01 && r.height >= 0.01 && r.x + r.width <= 1.000000001 && r.y + r.height <= 1.000000001
 }
-export type AssetVariant = { id: string; name: string; width: number; height: number; x: number; y: number; zoom: number; overlay?: TextOverlay; review?: VariantReview; accessibility?: AssetAccessibility; annotations?: VisualAnnotation[] }
+export type AssetVariant = { id: string; name: string; width: number; height: number; x: number; y: number; zoom: number; overlay?: TextOverlay; review?: VariantReview; accessibility?: AssetAccessibility; annotations?: VisualAnnotation[]; placementSafety?: PlacementSafetySettings }
 export const newTextOverlay = (): TextOverlay => ({ text: '', font: 'sans', align: 'left', position: 'bottom', size: 8, color: '#FFFFFF', panel: 'dark' })
 export function validTextOverlay(value: unknown): value is TextOverlay {
   if (!value || typeof value !== 'object') return false
@@ -67,6 +69,7 @@ export function validateAssetRecipe(value: unknown): value is AssetRecipe {
       !validVariantSize(v.width, v.height) || !Number.isFinite(v.x) || v.x < 0 || v.x > 1 ||
       !Number.isFinite(v.y) || v.y < 0 || v.y > 1 || !Number.isFinite(v.zoom) || v.zoom < 1 || v.zoom > 3 ||
       (v.overlay !== undefined && !validTextOverlay(v.overlay)) ||
+      (v.placementSafety !== undefined && !validPlacementSafety(v.placementSafety)) ||
       (v.review !== undefined && (!v.review || typeof v.review.shortlisted !== 'boolean' || typeof v.review.note !== 'string' ||
         v.review.note.length > 300 || typeof v.review.signature !== 'string' || v.review.signature.length > 4000)) ||
       (v.accessibility !== undefined && (!v.accessibility || typeof v.accessibility.description !== 'string' ||
@@ -83,7 +86,8 @@ export function assetRecipeSignature(recipe?: AssetRecipe) {
       v.overlay ? [v.overlay.text, v.overlay.font, v.overlay.align, v.overlay.position, v.overlay.size, v.overlay.color, v.overlay.panel, v.overlay.panelColor ?? ''] : null,
       v.review ? [v.review.shortlisted, v.review.note, v.review.signature] : null,
       ...(v.accessibility ? [[v.accessibility.description, v.accessibility.decorative, v.accessibility.signature]] : []),
-      ...(v.annotations ? [{ annotations: v.annotations }] : [])])]) : ''
+      ...(v.annotations ? [{ annotations: v.annotations }] : []),
+      ...(v.placementSafety ? [{ placementSafety: v.placementSafety }] : [])])]) : ''
 }
 
 export function assetCrop(sourceWidth: number, sourceHeight: number, variant: Pick<AssetVariant, 'width' | 'height' | 'x' | 'y' | 'zoom'>) {
