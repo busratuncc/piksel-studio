@@ -22,6 +22,7 @@ import { accessibilityExport, accessibilityStatus } from './assetAccessibility'
 import { VisualAnnotationPanel } from './VisualAnnotationPanel'
 import { AssetVersionBrowser } from './AssetVersionBrowser'
 import { SharedCropGuidePanel } from './SharedCropGuidePanel'
+import { PlacementSafetyPanel } from './PlacementSafetyPanel'
 import { restoreAssetSettings } from './assetHistory'
 import './assetStudio.css'
 
@@ -303,6 +304,10 @@ export function AssetStudioPage({ onSaved, notify, userInitials }: {
       <div className="asset-actions"><button className="button button-quiet" disabled={!source || !sizeValid || !active || !textFits(active) || exporting} onClick={download}><Download size={15}/> PNG</button>
         <button className="button button-primary" disabled={!source || saving || exporting} onClick={() => void save()}><Save size={15}/> {en ? 'Save recipe' : 'Reçeteyi kaydet'}</button></div>
     </section>
+    {source && active && <PlacementSafetyPanel key={source.hash} image={source.image} variant={active} subject={subjectRegion}
+      disabled={saving || exporting} en={en} onPlace={placement => {
+        if (active.overlay) update({ overlay: { ...active.overlay, ...placement } })
+      }}/>}
     {source && <section className="panel asset-panel">
       <div className="asset-head"><h2>{en ? 'Export preflight' : 'Çıktı ön kontrolü'}</h2>
         <button className="button button-primary" disabled={saving || exporting || !packageValid} onClick={() => void exportPackage()}><Download size={15}/> ZIP</button></div>
