@@ -1,0 +1,12 @@
+.placement-report{padding:16px;margin:12px 0;display:grid;gap:12px;min-width:0}
+.placement-report-head{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:10px}
+.placement-report-head h2{display:flex;align-items:center;gap:7px;margin:0}
+.placement-report p{margin:5px 0 0}
+.placement-report p,.placement-report small{font-size:12px;line-height:1.5}
+.placement-report-summary{display:flex;gap:7px;flex-wrap:wrap}
+.placement-report-summary span,.placement-report-row b{padding:5px 8px;border-radius:6px;background:rgba(120,130,95,.12);font-size:12px}
+.placement-report-list{display:grid;gap:8px}
+.placement-report-row{display:flex;align-items:center;flex-wrap:wrap;gap:7px;padding:9px;border:1px solid var(--border, #b7b7ad55);border-radius:8px;min-width:0}
+.placement-report-row small{flex-basis:100%;overflow-wrap:anywhere}
+.placement-report-row b[data-status=attention]{background:rgba(204,125,42,.17)}
+.placement-report-row b[data-status=ready]{background:rgba(95,150,75,.17)}

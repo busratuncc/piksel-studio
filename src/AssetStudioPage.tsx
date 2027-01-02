@@ -23,6 +23,7 @@ import { VisualAnnotationPanel } from './VisualAnnotationPanel'
 import { AssetVersionBrowser } from './AssetVersionBrowser'
 import { SharedCropGuidePanel } from './SharedCropGuidePanel'
 import { PlacementSafetyPanel } from './PlacementSafetyPanel'
+import { PlacementSafetyReportPanel } from './PlacementSafetyReportPanel'
 import { restoreAssetSettings } from './assetHistory'
 import './assetStudio.css'
 
@@ -307,6 +308,11 @@ export function AssetStudioPage({ onSaved, notify, userInitials }: {
     {source && active && <PlacementSafetyPanel key={source.hash} image={source.image} variant={active} subject={subjectRegion}
       disabled={saving || exporting} en={en} onSettings={placementSafety => update({ placementSafety })} onPlace={placement => {
         if (active.overlay) update({ overlay: { ...active.overlay, ...placement } })
+      }}/>}
+    {source && <PlacementSafetyReportPanel image={source.image} hash={source.hash} variants={variants} subject={subjectRegion} en={en}
+      onSelect={variantId => {
+        setSelected(variantId)
+        document.getElementById('asset-variant-editor')?.scrollIntoView({ block: 'start' })
       }}/>}
     {source && <section className="panel asset-panel">
       <div className="asset-head"><h2>{en ? 'Export preflight' : 'Çıktı ön kontrolü'}</h2>
