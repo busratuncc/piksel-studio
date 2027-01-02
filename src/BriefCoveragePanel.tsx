@@ -4,6 +4,8 @@ import { api, type SavedCreativeBrief } from './api'
 import type { BriefCoverageEntry, BriefCriterion, ConceptBranch } from './creativeUtils'
 import { briefCoverageCriteria, briefCoverageSignature, summarizeBriefCoverage, validateBriefCoverage } from './briefCoverage'
 import { usePreferences } from './preferences'
+import { briefRevisionPlan } from './briefRevisionPlan'
+import { BriefRevisionPlanPanel } from './BriefRevisionPlanPanel'
 import './briefCoverage.css'
 
 const labels: Record<BriefCriterion, [string, string]> = {
@@ -22,6 +24,7 @@ export function BriefCoveragePanel({ brief, branch, reviewer, onSaved, notify }:
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const summary = summarizeBriefCoverage(brief, branch, brief.brandMemory)
+  const plan = briefRevisionPlan(brief, branch, brief.brandMemory, en)
   const start = () => {
     setDraft(Object.fromEntries((branch.briefCoverage?.entries ?? []).map(entry => [entry.criterion, { status: entry.status, evidence: entry.evidence }])))
     setError(''); setOpen(true)
@@ -66,6 +69,8 @@ export function BriefCoveragePanel({ brief, branch, reviewer, onSaved, notify }:
         <div><button type="button" className="button button-quiet" disabled={busy} onClick={() => setOpen(false)}>{en ? 'Cancel' : 'Vazgeç'}</button>
           <button className="button button-primary" disabled={busy}>{busy && <LoaderCircle size={13} className="spin"/>}{en ? 'Save review' : 'İncelemeyi kaydet'}</button></div>
       </form>}
+    {!open && !!plan?.length && <BriefRevisionPlanPanel key={JSON.stringify([branch.id, branch.briefCoverage?.reviewedAt, branch.briefCoverage?.signature, en])}
+      title={branch.title} items={plan} en={en}/>}
   </section>
 }
 
